@@ -1,0 +1,30 @@
+{
+    // Use IntelliSense to learn about possible attributes.
+    // Hover to view descriptions of existing attributes.
+    // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "Current File",
+            "request": "launch",
+            "mainClass": "${file}"
+        },
+        {
+            "type": "java",
+            "name": "BackendApplication",
+            "request": "launch",
+            "mainClass": "cybertel.fieldproject.backend.BackendApplication",
+            "projectName": "backend",
+            "env": {
+                "PORT": "8080",
+                "DB_USER": "matthias",
+                "DB_PWD": "StudentUSI2025",
+                "DB_HOST": "192.168.10.4",
+                "DB_PORT": "3306",
+                "DB_NAME": "fiel_project_2025",
+                "JWT_SECRET": "password&£$"
+            }
+        }
+    ]
+}
