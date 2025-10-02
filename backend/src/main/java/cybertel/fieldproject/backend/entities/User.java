@@ -1,42 +1,27 @@
 package cybertel.fieldproject.backend.entities;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Id;
-import jakarta.persistence.MappedSuperclass;
+import org.springframework.security.oauth2.jwt.Jwt;
 
-@MappedSuperclass
-public abstract class User {
-    @Id
-    @Column(name="contract-number")
-    private String contractNumber;
+public class User {
 
-    @Column(name="password")
-    private String password;
+    private String username;
+    private String email;
 
-    @Column(name="name")
-    private String name;
+    public User(String username, String email) {
+        this.username = username;
+        this.email = email;
+    }
 
-    @Column(name="surname")
-    private String surname;
+    public String getUsername() {
+        return username;
+    }
 
-    protected User() {}
-
-
-    public User (String contractNumber, String password, String name, String surname) {
-        this.contractNumber = contractNumber;
-        this.password = password;
-        this.name = name;
-        this.surname = surname;
+    public void setUsername(String username) {
+        this.username = username;
     }
 
 
-            // --- getters and setters ---
-    public String getContractNumber() { return contractNumber; }
-
-    public String getName() { return name; }
-
-    public String getSurname() { return surname; }
-
-    public String getPassword() { return password; }
-    public void setPassword(String password) { this.password = password; }
+    public void getId(Jwt token) {
+        this.username = token.getClaim("sub");
+    }
 }
