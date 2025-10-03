@@ -15,7 +15,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 
 @RestController
-@RequestMapping("/v1/users")
+@RequestMapping("/users")
 public class UserController {
 
     private final UserService userService;
@@ -24,18 +24,33 @@ public class UserController {
         this.userService = userService;
     }
 
+    /*
+    * Endpoint to get the authenticated user information
+    * @param jwt
+    * @return user info
+    *
+    * */
     @GetMapping("/me")
     public ResponseEntity<UserDTO> getAuthenticatedUser(@AuthenticationPrincipal Jwt jwt) {
         return ResponseEntity.ok(userService.syncAuthenticatedUser(jwt));
     }
 
+    /*
+    * Endpoint to get all users
+    * @return list of users
+    *
+    * */
     @GetMapping
     public List<UserDTO> listUsers() {
         return userService.findAllUsers();
     }
 
+    /*
+    * Endpoint to get a specific user
+    * @param id
+    * @return user info*/
     @GetMapping("/{id}")
-    public ResponseEntity<UserDTO> getUser(@PathVariable Long id) { //token
+    public ResponseEntity<UserDTO> getUser(@PathVariable Long id) {
         return userService.findById(id)
                 .map(ResponseEntity::ok)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found: " + id));
@@ -52,10 +67,14 @@ public class UserController {
         String username = jwt.getClaim("preferred_username");
         String email = jwt.getClaim("email");
 
-        UserDTO dto = new UserDTO();
-        dto.setKeycloakId(keycloakId);
-        dto.setUsername(username);
-        dto.setEmail(email);
+        UserDTO dto = new UserDTO(
+                null,                     // id (unknown at this point)
+                keycloakId,
+                email,
+                username,
+                null,               // firstName
+                null                         // lastName
+        );
 
         return ResponseEntity.ok(dto);
     }

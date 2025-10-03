@@ -108,27 +108,17 @@ public class User {
         return value != null && !value.isBlank() ? value : fallback;
     }
 
-    // --- Getters ---
+    // --- Getters only ---
     public Long getId() { return id; }
-
     public String getKeycloakId() { return keycloakId; }
-
     public String getUsername() { return username; }
-
     public String getEmail() { return email; }
-
     public String getFirstName() { return firstName; }
-
     public String getLastName() { return lastName; }
 
-    // --- Setters ---
-    public void setKeycloakId(String keycloakId) { this.keycloakId = keycloakId; }
-
+    // --- Setters for mutable fields only ---
     public void setUsername(String username) { this.username = username; }
-
     public void setEmail(String email) { this.email = email; }
-
     public void setFirstName(String firstName) { this.firstName = firstName; }
-
     public void setLastName(String lastName) { this.lastName = lastName; }
 }
