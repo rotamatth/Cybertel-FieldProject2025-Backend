@@ -1,29 +1,32 @@
-spring:
-  security:
-    oauth2:
-        resourceserver:
-            jwt:
-                issuer-uri: ${ISSUER_URI}
-                jwk-set-uri: ${JWK_SET_URI}
 
+spring:
   application:
     name: backend
-  jpa:
-    database-platform: org.hibernate.dialect.MySQLDialect
-    hibernate:
-      ddl-auto: update
-    show-sql: true
+
   datasource:
     url: jdbc:mysql://${DB_HOST}:${DB_PORT}/${DB_NAME}
     username: ${DB_USER}
     password: ${DB_PWD}
     driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    database-platform: org.hibernate.dialect.MySQL8Dialect
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${ISSUER_URI}
+          jwk-set-uri: ${JWK_SET_URI}
+
 server:
-    port: ${SERVER_PORT:8080}
+  port: ${SERVER_PORT:8080}
 
 jwt:
   auth:
     converter:
-      principle-attribute: preferred_username
+      principal-attribute: preferred_username
       resource-id: ${RESOURCE_ID}
-
