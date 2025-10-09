@@ -47,16 +47,4 @@ public class UserService {
 
         return UserDTO.fromEntity(user);
     }
-
-    public List<UserDTO> findAllUsers() {
-        return userRepository.findAll()
-                .stream()
-                .map(UserDTO::fromEntity)
-                .toList();
-    }
-
-    public Optional<UserDTO> findById(Long id) {
-        return userRepository.findById(id)
-                .map(UserDTO::fromEntity);
-    }
 }

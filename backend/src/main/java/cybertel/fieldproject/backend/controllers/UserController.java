@@ -35,26 +35,28 @@ public class UserController {
         return ResponseEntity.ok(userService.syncAuthenticatedUser(jwt));
     }
 
-    /*
+/*
+* *//*
     * Endpoint to get all users
     * @return list of users
     *
-    * */
-    @GetMapping
+    * *//*
+    @GetMapping("/list")
     public List<UserDTO> listUsers() {
         return userService.findAllUsers();
     }
 
-    /*
+    *//*
     * Endpoint to get a specific user
     * @param id
-    * @return user info*/
+    * @return user info*//*
     @GetMapping("/{id}")
     public ResponseEntity<UserDTO> getUser(@PathVariable Long id) {
         return userService.findById(id)
                 .map(ResponseEntity::ok)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found: " + id));
     }
+    */
 
     /*
     Root to get information form the token JWT sent from keycloak
@@ -68,8 +70,6 @@ public class UserController {
         String email = jwt.getClaim("email");
 
         UserDTO dto = new UserDTO(
-                null,                     // id (unknown at this point)
-                keycloakId,
                 email,
                 username,
                 null,               // firstName
