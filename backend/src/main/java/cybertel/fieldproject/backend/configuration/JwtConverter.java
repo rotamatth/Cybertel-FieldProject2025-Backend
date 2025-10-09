@@ -25,8 +25,8 @@ public class JwtConverter implements Converter<Jwt, AbstractAuthenticationToken>
     private final JwtGrantedAuthoritiesConverter jwtGrantedAuthoritiesConverter =
             new JwtGrantedAuthoritiesConverter();
 
-    @Value("${jwt.auth.converter.principle-attribute}")
-    private String principleAttribute;
+    @Value("${jwt.auth.converter.principal-attribute}")
+    private String principalAttribute;
     @Value("${jwt.auth.converter.resource-id}")
     private String resourceId;
 
@@ -47,8 +47,8 @@ public class JwtConverter implements Converter<Jwt, AbstractAuthenticationToken>
 
     private String getPrincipleClaimName(Jwt jwt) {
         String claimName = JwtClaimNames.SUB;
-        if (principleAttribute != null) {
-            claimName = principleAttribute;
+        if (principalAttribute != null) {
+            claimName = principalAttribute;
         }
         return jwt.getClaim(claimName);
     }
