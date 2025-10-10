@@ -40,9 +40,7 @@ public class FarmController {
 
     /**
      * GET /users/{userId}/farms/{farmId}
-     *
      * Retrieves a specific farm owned by the given user.
-     *
      * @param userId ID of the user who owns the farm
      * @param farmId ID of the farm to retrieve
      * @return FarmDTO representing the farm details
@@ -54,9 +52,7 @@ public class FarmController {
 
     /**
      * POST /users/{userId}/farms
-     *
      * Creates a new farm for the specified user.
-     *
      * @param userId ID of the user who will own the new farm
      * @param request FarmDTO containing name, latitude, and longitude
      * @return The created FarmDTO with its generated ID
@@ -64,7 +60,7 @@ public class FarmController {
     @PostMapping
     public ResponseEntity<FarmDTO> createFarm(@PathVariable Long userId, @RequestBody FarmDTO request) {
         FarmDTO created = farmService.createFarm(userId, request);
-        return ResponseEntity.status(HttpStatus.CREATED).body(created); //false positive warning, vulnerable to XSS
+        return ResponseEntity.status(HttpStatus.CREATED).body(created); //false positive warning, it should not be vulnerable to XSS
     }
 
     /**

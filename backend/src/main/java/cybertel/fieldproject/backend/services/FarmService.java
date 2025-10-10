@@ -32,13 +32,18 @@ public class FarmService {
                 .toList();
     }
 
-    /** Get a single farm belonging to a user */
+    /** Get a single farm belonging to a user
+     * @param userId ID of the user who owns the farm
+     * @param farmId ID of the farm to retrieve
+     * @return FarmDTO representing the farm details
+     * @throws IllegalArgumentException if the farm does not belong to the user
+     * */
     public FarmDTO getFarm(Long userId, Long farmId) {
-        User user = userRepository.findById(userId)
+                userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
         Farm farm = farmRepository.findById(farmId)
                 .orElseThrow(() -> new IllegalArgumentException("Farm not found"));
-        if (!farm.getUser().equals(user)) {
+        if (!farm.getUser().getId().equals(userId)) {
             throw new IllegalArgumentException("Farm does not belong to this user");
         }
         return new FarmDTO(farm.getId(), farm.getName(), farm.getLatitude(), farm.getLongitude());
