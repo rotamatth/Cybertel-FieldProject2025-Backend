@@ -24,7 +24,7 @@ public class UserController {
         this.userService = userService;
     }
 
-    /*
+    /**
     * Endpoint to get the authenticated user information
     * @param jwt
     * @return user info
@@ -35,34 +35,12 @@ public class UserController {
         return ResponseEntity.ok(userService.syncAuthenticatedUser(jwt));
     }
 
-/*
-* *//*
-    * Endpoint to get all users
-    * @return list of users
-    *
-    * *//*
-    @GetMapping("/list")
-    public List<UserDTO> listUsers() {
-        return userService.findAllUsers();
-    }
-
-    *//*
-    * Endpoint to get a specific user
-    * @param id
-    * @return user info*//*
-    @GetMapping("/{id}")
-    public ResponseEntity<UserDTO> getUser(@PathVariable Long id) {
-        return userService.findById(id)
-                .map(ResponseEntity::ok)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found: " + id));
-    }
-    */
-
-    /*
-    Root to get information form the token JWT sent from keycloak
-    @param jwt
-    @return user info
-     */
+    /**
+     * Endpoint to get detailed information about the authenticated user
+     * @param
+     * @return user details
+     *
+     * */
     @GetMapping("/me/details")
     public ResponseEntity<UserDTO> getUserInfo(@AuthenticationPrincipal Jwt jwt) {
         String keycloakId = jwt.getClaim("sub");
