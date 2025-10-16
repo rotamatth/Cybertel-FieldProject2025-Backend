@@ -22,7 +22,6 @@ public class Farm {
 
     /**
      * The user who owns this farm.
-     * <p>
      * Uses {@link FetchType#LAZY} to avoid unnecessary loading of the {@link User} entity
      * unless explicitly accessed.
      */
@@ -34,15 +33,16 @@ public class Farm {
     @Column(name = "farm_name", nullable = false, length = 150)
     private String farmName;
 
+    /** Latitude coordinate of the farm.*/
     @Column(name = "latitude", precision = 10, scale = 7)
     private BigDecimal latitude;
 
+    /** Longitude coordinate of the farm. */
     @Column(name = "longitude", precision = 10, scale = 7)
     private BigDecimal longitude;
 
     /**
      * Timestamp indicating when the farm was created.
-     *
      * Automatically set by the database on insertion. Not updatable.
      */
     @Column(name = "created_at", updatable = false, columnDefinition = "TIMESTAMP DEFAULT CURRENT_TIMESTAMP")

@@ -19,17 +19,37 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+
+/**
+ * Converts a Keycloak-issued {@link Jwt} into a Spring Security authentication token.
+ *
+ * This converter:
+ * - Extracts standard authorities from JWT claims.
+ * - Adds Keycloak resource roles (client-level roles).
+ * - Defines which claim to use as the authentication principal.
+ */
 @Component
 public class JwtConverter implements Converter<Jwt, AbstractAuthenticationToken> {
 
+    /** Built-in converter that extracts standard JWT authorities (e.g., scope_ claims). */
     private final JwtGrantedAuthoritiesConverter jwtGrantedAuthoritiesConverter =
             new JwtGrantedAuthoritiesConverter();
 
+    /** Name of the claim used as the authentication principal (e.g., preferred_username). */
     @Value("${jwt.auth.converter.principal-attribute}")
     private String principalAttribute;
+
+    /** Client or resource ID within Keycloak from which roles should be extracted. */
     @Value("${jwt.auth.converter.resource-id}")
     private String resourceId;
 
+    /**
+     * Converts a {@link Jwt} into a {@link JwtAuthenticationToken}.
+     * Combines default authorities with Keycloak resource roles.
+     *
+     * @param jwt the JWT to convert
+     * @return an authentication token containing authorities and principal information
+     */
     @Override
     public AbstractAuthenticationToken convert(@NonNull Jwt jwt) {
 
@@ -45,6 +65,13 @@ public class JwtConverter implements Converter<Jwt, AbstractAuthenticationToken>
         );
     }
 
+    /**
+     * Determines which claim to use as the principal identifier.
+     * Defaults to 'sub' unless overridden via configuration.
+     *
+     * @param jwt the JWT being processed
+     * @return the value of the configured principal claim
+     */
     private String getPrincipleClaimName(Jwt jwt) {
         String claimName = JwtClaimNames.SUB;
         if (principalAttribute != null) {
@@ -53,6 +80,12 @@ public class JwtConverter implements Converter<Jwt, AbstractAuthenticationToken>
         return jwt.getClaim(claimName);
     }
 
+    /**
+     * Extracts Keycloak resource-level roles from the 'resource_access' claim.
+     *
+     * @param jwt the JWT containing resource roles
+     * @return a collection of authorities representing the user's roles
+     */
     private Collection<? extends GrantedAuthority> extractResourceRoles(Jwt jwt) {
         Map<String, Object> resourceAccess;
         Map<String, Object> resource;

@@ -20,27 +20,33 @@ public class UserController {
 
     private final UserService userService;
 
+    /**
+     * Constructs a new UserController with the given UserService.
+     * @param userService service for user management and synchronization
+     */
     public UserController(UserService userService) {
         this.userService = userService;
     }
 
     /**
-    * Endpoint to get the authenticated user information
-    * @param jwt
-    * @return user info
-    *
-    * */
+     * Retrieves the authenticated user and ensures synchronization with the local database.
+     * The Keycloak-issued JWT is used to identify the user and update their record if needed.
+     *
+     * @param jwt JSON Web Token of the authenticated user
+     * @return the synchronized user information as a {@link UserDTO}
+     */
     @GetMapping("/me")
     public ResponseEntity<UserDTO> getAuthenticatedUser(@AuthenticationPrincipal Jwt jwt) {
         return ResponseEntity.ok(userService.syncAuthenticatedUser(jwt));
     }
 
     /**
-     * Endpoint to get detailed information about the authenticated user
-     * @param
-     * @return user details
+     * Returns the basic details of the authenticated user extracted directly from the JWT.
+     * This endpoint does not query the database.
      *
-     * */
+     * @param jwt JSON Web Token of the authenticated user
+     * @return a {@link UserDTO} containing the username and email from the token
+     */
     @GetMapping("/me/details")
     public ResponseEntity<UserDTO> getUserInfo(@AuthenticationPrincipal Jwt jwt) {
         String keycloakId = jwt.getClaim("sub");
@@ -53,9 +59,6 @@ public class UserController {
                 null,               // firstName
                 null                         // lastName
         );
-
         return ResponseEntity.ok(dto);
     }
-
-
 }

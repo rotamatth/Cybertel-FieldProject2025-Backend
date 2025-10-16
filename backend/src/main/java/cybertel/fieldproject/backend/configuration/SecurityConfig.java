@@ -15,6 +15,15 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.List;
 
+/**
+ * Configures application-wide Spring Security settings.
+ *
+ * Responsibilities:
+ * - Enables JWT-based authentication using Keycloak.
+ * - Disables CSRF (stateless API).
+ * - Configures CORS for allowed frontend origins.
+ * - Enforces stateless session management for REST APIs.
+ */
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
@@ -23,6 +32,20 @@ public class SecurityConfig{
     @Autowired
     private JwtConverter jwtConverter;
 
+    /**
+     * Defines the main security filter chain for all HTTP requests.
+     *
+     * Configuration:
+     * - CSRF disabled for REST APIs.
+     * - CORS configured for allowed origins and methods.
+     * - All endpoints require authentication.
+     * - OAuth2 Resource Server enabled with JWT validation.
+     * - Stateless session policy enforced.
+     *
+     * @param http the {@link HttpSecurity} builder
+     * @return a configured {@link SecurityFilterChain}
+     * @throws Exception if the security setup fails
+     */
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 
@@ -43,9 +66,17 @@ public class SecurityConfig{
         return http.build();
     }
 
+    /**
+     * Configures Cross-Origin Resource Sharing (CORS) for the backend.
+     *
+     * Allows frontend requests from specified development and mobile origins.
+     *
+     * @return a {@link CorsConfigurationSource} with allowed origins, methods, and headers
+     */
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
+        // Allowed frontend origins
         config.setAllowedOrigins(List.of(
                 "http://localhost",
                 "http://localhost:8100",
@@ -53,11 +84,13 @@ public class SecurityConfig{
                 "http://10.21.72.53:8100",
                 "capacitor://localhost"
         ));
+        // Allowed HTTP methods and headers
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
         config.setExposedHeaders(List.of("Authorization"));
         config.setAllowCredentials(true);
 
+        // Apply configuration globally
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
         return source;
