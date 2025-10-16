@@ -8,7 +8,7 @@ import java.util.UUID;
 @Entity
 @Table(
         name = "farms",
-        uniqueConstraints = { @UniqueConstraint(columnNames = {"user_id", "name"}) }
+        uniqueConstraints = { @UniqueConstraint(columnNames = {"user_id", "farm_name"}) }
 )
 public class Farm {
     /** Auto-generated primary key (internal database ID). */
@@ -26,7 +26,7 @@ public class Farm {
      * Uses {@link FetchType#LAZY} to avoid unnecessary loading of the {@link User} entity
      * unless explicitly accessed.
      */
-    @ManyToOne(fetch = FetchType.LAZY, optional = false) //FetchType.LAZY, meaning that the User entity will only be loaded from the database when explicitly accessed
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
@@ -42,7 +42,7 @@ public class Farm {
 
     /**
      * Timestamp indicating when the farm was created.
-     * <p>
+     *
      * Automatically set by the database on insertion. Not updatable.
      */
     @Column(name = "created_at", updatable = false, columnDefinition = "TIMESTAMP DEFAULT CURRENT_TIMESTAMP")

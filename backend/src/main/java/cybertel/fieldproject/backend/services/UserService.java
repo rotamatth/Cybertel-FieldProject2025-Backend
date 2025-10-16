@@ -25,6 +25,9 @@ public class UserService {
     /**
      * Sync the authenticated Keycloak user with the local database.
      * Uses the JWT `sub` claim as the unique keycloakId.
+     * @param jwt the JWT of the authenticated user
+     * @return the synchronized UserDTO
+     * @throws UserAuthenticationException if the JWT is missing the `sub` claim
      */
     @Transactional
     public UserDTO syncAuthenticatedUser(Jwt jwt) {
