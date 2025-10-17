@@ -1,12 +1,13 @@
 package cybertel.fieldproject.backend.repositories;
-
 import cybertel.fieldproject.backend.entities.Farm;
 import cybertel.fieldproject.backend.entities.User;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+@Repository
 public interface FarmRepository extends JpaRepository<Farm, Long> {
     /**
      * Find all farms belonging to a given user.

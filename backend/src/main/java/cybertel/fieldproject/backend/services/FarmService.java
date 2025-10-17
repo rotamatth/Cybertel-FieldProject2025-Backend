@@ -62,7 +62,7 @@ public class FarmService {
      * @param userId  Keycloak ID of the user who will own the farm
      * @param request {@link FarmDTO} containing the farm’s name and coordinates
      * @return {@link FarmDTO} representing the newly created farm
-     * @throws IllegalArgumentException if the user does not exist or if a farm with the same name already exists for this user
+     * @throws IllegalArgumentException if the user does not exist, or if a farm with the same name already exists for this user
      */
     public FarmDTO createFarm(String userId, FarmDTO request) {
         User user = userRepository.findByKeycloakId(userId)
