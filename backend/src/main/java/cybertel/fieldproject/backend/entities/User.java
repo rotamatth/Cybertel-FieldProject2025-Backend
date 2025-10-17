@@ -179,4 +179,5 @@ public class User {
 
     /** @param lastName new family name to assign to the user */
     public void setLastName(String lastName) { this.lastName = lastName; }
+
 }
