@@ -5,6 +5,7 @@ import cybertel.fieldproject.backend.entities.Sensor;
 import cybertel.fieldproject.backend.repositories.SensorRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
@@ -16,6 +17,7 @@ import java.util.UUID;
  * before persisting or updating sensors in the database.
  */
 @Service
+@Transactional
 public class SensorService {
 
     private final SensorRepository sensorRepository;
@@ -24,7 +26,7 @@ public class SensorService {
         this.sensorRepository = sensorRepository;
     }
 
-    //TODO: Assign API to admin only
+    //TODO: Assign API to admin only (for development purposes only)
     /**
      * Retrieves all sensors currently registered in the system.
      * @return List of all Sensor entities

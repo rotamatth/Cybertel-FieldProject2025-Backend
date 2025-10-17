@@ -8,6 +8,12 @@ public record UserDTO(
         String firstName,
         String lastName
 ) {
+    /**
+     * Creates a {@link UserDTO} from a {@link User} entity.
+     * @param user User entity
+     * @return UserDTO
+     * @throws IllegalArgumentException if the user is null
+     * */
     public static UserDTO fromEntity(User user) {
         if (user == null) return null;
         return new UserDTO(

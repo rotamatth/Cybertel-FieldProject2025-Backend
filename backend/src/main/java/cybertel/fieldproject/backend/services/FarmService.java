@@ -71,7 +71,6 @@ public class FarmService {
         if (farmRepository.existsByUser_KeycloakIdAndFarmName(userId, request.name())) {
             throw new IllegalArgumentException("Farm with this name already exists for this user");
         }
-
         Farm farm = new Farm(user, request.name(), request.latitude(), request.longitude());
         farmRepository.save(farm);
 
@@ -91,12 +90,10 @@ public class FarmService {
         Farm farm = farmRepository.findByFarmUuidAndUser_KeycloakId(farmUuid, userId)
                 .orElseThrow(() -> new IllegalArgumentException("Farm not found or not owned by this user"));
 
-        // optional: prevent renaming to an existing name for this owner
         if (!farm.getFarmName().equals(request.name())
                 && farmRepository.existsByUser_KeycloakIdAndFarmName(userId, request.name())) {
             throw new IllegalArgumentException("Farm with this name already exists for this user");
         }
-
         farm.setFarmName(request.name());
         farm.setLatitude(request.latitude());
         farm.setLongitude(request.longitude());

@@ -3,6 +3,8 @@ package cybertel.fieldproject.backend.entities;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 @Entity
@@ -10,6 +12,7 @@ import java.util.UUID;
         name = "farms",
         uniqueConstraints = { @UniqueConstraint(columnNames = {"user_id", "farm_name"}) }
 )
+
 public class Farm {
     /** Auto-generated primary key (internal database ID). */
     @Id
@@ -49,6 +52,27 @@ public class Farm {
     private LocalDateTime createdAt;
 
     /**
+     * List of sensor assignments
+     * It allows you to fetch all sensors for a given farm directly through the entity graph if needed.
+     * It also ensures the farm–sensor link remains consistent in memory (bidirectional sync)
+     * when the farm is updated.
+     * */
+    @OneToMany(mappedBy = "farm", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    private final List<FarmSensor> farmSensors = new ArrayList<>();
+
+    /**
+     * Adds a sensor assignment to this farm.*/
+    public void addFarmSensor(FarmSensor farmSensor) {
+        farmSensors.add(farmSensor);
+        farmSensor.setFarm(this);
+    }
+    /**
+     * Removes a sensor assignment from this farm.*/
+    public void removeFarmSensor(FarmSensor farmSensor) {
+        farmSensors.remove(farmSensor);
+        farmSensor.setFarm(null);
+    }
+    /**
      * Protected no-args constructor required by JPA.
      * Should not be used directly in application code.
      */
@@ -70,6 +94,9 @@ public class Farm {
         this.longitude = longitude;
         this.farmUuid = UUID.randomUUID();
     }
+
+    //TODO: add @PrePersist
+    //@PrePersist
 
     // -------------------------------------------------------------------------
     // Getters (used for serialization and JPA operations)

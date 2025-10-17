@@ -1,11 +1,6 @@
 package cybertel.fieldproject.backend.entities;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import org.springframework.security.oauth2.jwt.Jwt;
 
 import java.util.Objects;
@@ -67,6 +62,10 @@ public class User {
         this.firstName = firstName;
         this.lastName = lastName;
     }
+
+    //TODO: add @PrePersist
+    //@PrePersist
+
 
     /**
      * Builds a new {@link User} entity using claims extracted from a Keycloak JWT.
