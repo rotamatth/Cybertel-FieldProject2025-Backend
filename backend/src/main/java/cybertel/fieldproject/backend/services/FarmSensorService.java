@@ -1,5 +1,6 @@
 package cybertel.fieldproject.backend.services;
 
+import cybertel.fieldproject.backend.DTOs.FarmSensorDTO;
 import cybertel.fieldproject.backend.entities.Farm;
 import cybertel.fieldproject.backend.entities.FarmSensor;
 import cybertel.fieldproject.backend.entities.Sensor;
@@ -43,15 +44,15 @@ public class FarmSensorService {
      *
      * @param keycloakUserId Keycloak subject ID (from JWT)
      * @param farmUuid UUID of the farm
-     * @param serialNumber primary key of the sensor
-     * @throws ResponseStatusException if farm or sensor not found, or if already assigned
+     * @param body DTO containing the sensor serial number and optional name
+     * @throws ResponseStatusException if the farm or the sensor not being found, or if already assigned
      */
-    public void assignSensorToFarm(String keycloakUserId, UUID farmUuid, String serialNumber) {
+    public void assignSensorToFarm(String keycloakUserId, UUID farmUuid, FarmSensorDTO body) {
         Farm farm = farmRepository.findByFarmUuidAndUser_KeycloakId(farmUuid, keycloakUserId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Farm not found or not owned by current user"));
 
-        Sensor sensor = sensorRepository.findBySerialNumber(serialNumber)
+        Sensor sensor = sensorRepository.findBySerialNumber(body.serialNumber())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Sensor not found"));
 
@@ -60,7 +61,7 @@ public class FarmSensorService {
                     "Sensor already assigned to another farm");
         }
 
-        FarmSensor farmSensor = new FarmSensor(farm, sensor);
+        FarmSensor farmSensor = new FarmSensor(farm, sensor, body.sensorName());
         farmSensorRepository.save(farmSensor);
     }
 
@@ -72,14 +73,14 @@ public class FarmSensorService {
      * @return List of Sensor entities assigned to the farm
      */
     @Transactional(readOnly = true)
-    public List<Sensor> getSensorsByFarm(String keycloakUserId, UUID farmUuid) {
+    public List<FarmSensorDTO> getSensorsByFarm(String keycloakUserId, UUID farmUuid) {
         Farm farm = farmRepository.findByFarmUuidAndUser_KeycloakId(farmUuid, keycloakUserId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Farm not found or not owned by current user"));
 
         return farmSensorRepository.findByFarm(farm)
                 .stream()
-                .map(FarmSensor::getSensor)
+                .map(FarmSensorDTO::from)
                 .toList();
     }
 

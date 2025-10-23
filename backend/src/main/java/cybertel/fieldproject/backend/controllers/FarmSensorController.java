@@ -1,8 +1,6 @@
 package cybertel.fieldproject.backend.controllers;
 
-import cybertel.fieldproject.backend.DTOs.SensorDTO;
-import cybertel.fieldproject.backend.entities.FarmSensor;
-import cybertel.fieldproject.backend.entities.Sensor;
+import cybertel.fieldproject.backend.DTOs.FarmSensorDTO;
 import cybertel.fieldproject.backend.services.FarmSensorService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -49,11 +47,11 @@ public class FarmSensorController {
      *
      * @param jwt current user's JWT (used for ownership verification)
      * @param farmUuid UUID of the farm
-     * @return List of Sensor entities assigned to the farm
+     * @return List of SensorDTO entities assigned to the farm
      */
     @GetMapping
-    public ResponseEntity<List<SensorDTO>> getFarmSensors(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID farmUuid) {
-        List<Sensor> sensors = farmSensorService.getSensorsByFarm(keycloakId(jwt), farmUuid);
+    public ResponseEntity<List<FarmSensorDTO>> getFarmSensors(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID farmUuid) {
+        List<FarmSensorDTO> sensors = farmSensorService.getSensorsByFarm(keycloakId(jwt), farmUuid);
         return ResponseEntity.ok(sensors);
     }
 
@@ -63,12 +61,12 @@ public class FarmSensorController {
      *
      * @param jwt current user's JWT
      * @param farmUuid UUID of the farm
-     * @param serialNumber serial number of the sensor
+     * @param body SensorDTO containing the serial number of the sensor to assign
      * @return Created FarmSensor entity representing the new assignment
      */
-    @PostMapping("/{serialNumber}")
-    public ResponseEntity<String> assignSensor(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID farmUuid, @PathVariable String serialNumber) {
-        farmSensorService.assignSensorToFarm(keycloakId(jwt), farmUuid, serialNumber);
+    @PostMapping("/pair_sensor")
+    public ResponseEntity<String> assignSensor(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID farmUuid, @RequestBody FarmSensorDTO body) {
+        farmSensorService.assignSensorToFarm(keycloakId(jwt), farmUuid, body);
         return ResponseEntity.status(HttpStatus.CREATED).body("created successfully");
     }
 

@@ -1,5 +1,6 @@
 package cybertel.fieldproject.backend.entities;
 
+import cybertel.fieldproject.backend.DTOs.FarmSensorDTO;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -48,6 +49,8 @@ public class FarmSensor {
     @Column(name = "assigned_at", nullable = false)
     private LocalDateTime assignedAt;
 
+    @Column(name = "sensor_name", nullable = false, length = 100)
+    private String sensorName;
 
     /** Constructor required by JPA. */
     public FarmSensor() {}
@@ -58,9 +61,10 @@ public class FarmSensor {
      * @param farm   farm that receives the sensor
      * @param sensor sensor being assigned to the farm
      */
-    public FarmSensor(Farm farm, Sensor sensor) {
+    public FarmSensor(Farm farm, Sensor sensor, String sensorName) {
         this.farm = farm;
         this.sensor = sensor;
+        this.sensorName = sensorName;
     }
 
     /**
@@ -111,6 +115,12 @@ public class FarmSensor {
      */
     public LocalDateTime getAssignedAt() { return assignedAt;}
 
+    /**
+     * Retrieves the name of the sensor.
+     * @return sensor name
+     * */
+    public String getSensorName() { return sensorName; }
+
     // -------------------------------------------------------------------------
     // Setters (only for editable or internal-use fields)
     // -------------------------------------------------------------------------
@@ -134,4 +144,11 @@ public class FarmSensor {
      * @param assignedAt timestamp to set
      */
     public void setAssignedAt(LocalDateTime assignedAt) { this.assignedAt = assignedAt; }
+
+    /**
+     * Updates the sensor name.
+     * @param sensorName the new sensor name
+     */
+    public void setSensorName(String sensorName) { this.sensorName = sensorName; }
+
 }
