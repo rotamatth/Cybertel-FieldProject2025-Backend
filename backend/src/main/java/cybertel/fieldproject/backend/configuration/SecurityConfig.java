@@ -68,7 +68,6 @@ public class SecurityConfig{
 
     /**
      * Configures Cross-Origin Resource Sharing (CORS) for the backend.
-     *
      * Allows frontend requests from specified development and mobile origins.
      *
      * @return a {@link CorsConfigurationSource} with allowed origins, methods, and headers

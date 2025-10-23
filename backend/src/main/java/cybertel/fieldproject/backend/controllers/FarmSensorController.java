@@ -64,7 +64,7 @@ public class FarmSensorController {
      * @param jwt current user's JWT
      * @param farmUuid UUID of the farm
      * @param body SensorDTO containing the serial number of the sensor to assign
-     * @return 201 CREATED with a success message
+     * @return 201 CREATED with a success message otherwise 409 CONFLICT
      */
     @PostMapping("/pair_sensor")
     public ResponseEntity<String> assignSensor(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID farmUuid, @RequestBody FarmSensorDTO body) {

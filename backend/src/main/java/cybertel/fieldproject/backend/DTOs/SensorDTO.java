@@ -36,12 +36,12 @@ public record SensorDTO(
     }
 
     /** Creates a new Entity from a DTO (used for POST/create only).
+     * The createdAt and sensorUuid are handled by @PrePersist in Sensor entity
      * @param dto SensorDTO
      * @return Sensor entity
      * */
     public static Sensor toNewEntity(SensorDTO dto) {
         if (dto == null) return null;
-        // createdAt and sensorUuid handled by @PrePersist in entity
         return new Sensor(
                 dto.serialNumber(),
                 dto.model(),
@@ -51,13 +51,17 @@ public record SensorDTO(
         );
     }
 
-    /** Applies update values from DTO to an existing Entity (PUT/update). */
+    /** Applies update values from DTO to an existing Entity (PUT/update).
+     * Important: do NOT overwrite serialNumber, sensorUuid, or createdAt
+     *
+     * @param target Sensor entity
+     * @param dto SensorDTO containing updates
+     * */
     public static void applyToEntity(Sensor target, SensorDTO dto) {
         if (target == null || dto == null) return;
         target.setModel(dto.model());
         target.setActive(dto.active());
         target.setLatitude(dto.latitude());
         target.setLongitude(dto.longitude());
-        // do NOT overwrite serialNumber, sensorUuid, or createdAt
     }
 }

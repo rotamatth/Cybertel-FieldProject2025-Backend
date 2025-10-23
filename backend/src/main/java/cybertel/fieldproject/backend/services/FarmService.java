@@ -68,7 +68,7 @@ public class FarmService {
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "User not found"));
 
-        // IMPORTANT: use the public Farm(User, farmName, lat, lon) constructor via DTO helper
+        // IMPORTANT: use the public Farm (User, farmName, lat, lon) constructor via DTO helper
         Farm farm = FarmDTO.toNewEntity(owner, dto);
         Farm saved = farmRepository.save(farm);
         return FarmDTO.fromEntity(saved);
