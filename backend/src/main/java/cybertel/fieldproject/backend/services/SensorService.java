@@ -10,6 +10,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Service class responsible for business logic related to Sensor entities.
@@ -29,70 +30,73 @@ public class SensorService {
     //TODO: Assign API to admin only (for development purposes only)
     /**
      * Retrieves all sensors currently registered in the system.
-     * @return List of all Sensor entities
+     * @return List of all Sensor DTOs
      */
-    public List<Sensor> getAllSensors() {
-        return sensorRepository.findAll();
+    public List<SensorDTO> getAllSensors() {
+        return sensorRepository.findAll()
+                .stream()
+                .map(SensorDTO::fromEntity)
+                .collect(Collectors.toList());
     }
 
     /**
      * Retrieves a sensor by its unique UUID identifier.
      * @param sensorUuid UUID of the sensor to retrieve
-     * @return Sensor entity if found
+     * @return SensorDTO if found
      * @throws ResponseStatusException if no sensor with the given UUID exists
      */
-    public Sensor getByUuid(UUID sensorUuid) {
-        return sensorRepository.findById(sensorUuid)
+    public SensorDTO getByUuid(UUID sensorUuid) {
+        Sensor sensor = sensorRepository.findBySensorUuid(sensorUuid)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Sensor not found: " + sensorUuid));
+        return SensorDTO.fromEntity(sensor);
     }
 
     /**
      * Creates a new sensor and stores it in the database.
      * Before creating the sensor, checks whether the serial number is already in use.
      * @param dto SensorDTO containing the details of the new sensor
-     * @return Created Sensor entity
+     * @return Created SensorDTO
      * @throws ResponseStatusException if a sensor with the same serial number already exists
      */
-    public Sensor create(SensorDTO dto) {
+    public SensorDTO create(SensorDTO dto) {
         if (sensorRepository.existsBySerialNumber(dto.serialNumber())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Sensor already exists with serial: " + dto.serialNumber());
         }
-        Sensor sensor = new Sensor(
-                dto.serialNumber(),
-                dto.model(),
-                dto.active(),
-                dto.latitude(),
-                dto.longitude()
-        );
-        return sensorRepository.save(sensor);
+        Sensor sensor = SensorDTO.toNewEntity(dto);
+        Sensor saved = sensorRepository.save(sensor);
+        return SensorDTO.fromEntity(saved);
     }
 
     /**
-     Updates an existing sensor identified by its UUID.
+     * Updates an existing sensor identified by its UUID.
      * @param sensorUuid UUID of the sensor to update
      * @param dto SensorDTO containing the updated values
-     * @return Updated Sensor entity
+     * @return Updated SensorDTO
      * @throws ResponseStatusException if the sensor is not found
      */
-    public Sensor update(UUID sensorUuid, SensorDTO dto) {
-        Sensor existing = getByUuid(sensorUuid);
-        existing.setModel(dto.model());
-        existing.setActive(dto.active());
-        existing.setLatitude(dto.latitude());
-        existing.setLongitude(dto.longitude());
-        return sensorRepository.save(existing);
+    public SensorDTO update(UUID sensorUuid, SensorDTO dto) {
+        Sensor existing = sensorRepository.findBySensorUuid(sensorUuid)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Sensor not found: " + sensorUuid));
+        SensorDTO.applyToEntity(existing, dto);
+        Sensor updated = sensorRepository.save(existing);
+        return SensorDTO.fromEntity(updated);
     }
 
     /**
      * Deletes a sensor identified by its UUID.
      *
      * @param sensorUuid UUID of the sensor to delete
+     * @return Success message as String
      * @throws ResponseStatusException if the sensor does not exist
      */
-    public void delete(UUID sensorUuid) {
-        Sensor existing = getByUuid(sensorUuid);
+    public String delete(UUID sensorUuid) {
+        Sensor existing = sensorRepository.findBySensorUuid(sensorUuid)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Sensor not found: " + sensorUuid));
         sensorRepository.delete(existing);
+        return "Sensor " + sensorUuid + " deleted successfully";
     }
 }

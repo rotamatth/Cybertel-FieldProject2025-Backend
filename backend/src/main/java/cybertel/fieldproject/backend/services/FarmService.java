@@ -5,12 +5,19 @@ import cybertel.fieldproject.backend.entities.Farm;
 import cybertel.fieldproject.backend.entities.User;
 import cybertel.fieldproject.backend.repositories.FarmRepository;
 import cybertel.fieldproject.backend.repositories.UserRepository;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
+/**
+ * Service class responsible for managing Farm entities.
+ * Provides CRUD operations and enforces ownership through Keycloak ID.
+ */
 @Service
 @Transactional
 public class FarmService {
@@ -24,95 +31,78 @@ public class FarmService {
     }
 
     /**
-     * Retrieves all farms owned by the specified user.
-     *
-     * @param userId Keycloak ID of the user whose farms should be retrieved
-     * @return list of {@link FarmDTO} representing all farms belonging to the user
-     * @throws IllegalArgumentException if the user does not exist
+     * Retrieves all farms owned by the authenticated user.
+     * @param keycloakUserId Keycloak subject ID
+     * @return List of FarmDTOs
      */
-    public List<FarmDTO> getFarmsByUser(String userId) {
-        User user = userRepository.findByKeycloakId(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
-
-        return farmRepository.findByUser(user)
+    @Transactional(readOnly = true)
+    public List<FarmDTO> getFarmsByUser(String keycloakUserId) {
+        return farmRepository.findByUser_KeycloakId(keycloakUserId)
                 .stream()
-                .map(f -> new FarmDTO(f.getFarmUuid(), f.getFarmName(), f.getLatitude(), f.getLongitude()))
-                .toList();
+                .map(FarmDTO::fromEntity)
+                .collect(Collectors.toList());
     }
 
     /**
-     * Retrieves a specific farm belonging to a given user.
-     *
-     * @param userId   Keycloak ID of the user who owns the farm
-     * @param farmUuid UUID of the farm to retrieve
-     * @return {@link FarmDTO} representing the requested farm
-     * @throws IllegalArgumentException if the farm does not exist or does not belong to the user
+     * Retrieves a single farm by UUID, validating ownership.
+     * @param keycloakUserId Keycloak subject ID
+     * @param farmUuid UUID of the farm
+     * @return FarmDTO
      */
-    public FarmDTO getFarm(String userId, UUID farmUuid) {
-        // a single query enforces ownership AND identity
-        Farm farm = farmRepository.findByFarmUuidAndUser_KeycloakId(farmUuid, userId)
-                .orElseThrow(() -> new IllegalArgumentException("Farm not found or not owned by this user"));
-
-        return new FarmDTO(farm.getFarmUuid(), farm.getFarmName(), farm.getLatitude(), farm.getLongitude());
+    @Transactional(readOnly = true)
+    public FarmDTO getFarmByUuid(String keycloakUserId, UUID farmUuid) {
+        Farm farm = farmRepository.findByFarmUuidAndUser_KeycloakId(farmUuid, keycloakUserId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Farm not found or not owned by current user"));
+        return FarmDTO.fromEntity(farm);
     }
 
     /**
-     * Creates a new farm associated with the specified user.
-     *
-     * @param userId  Keycloak ID of the user who will own the farm
-     * @param request {@link FarmDTO} containing the farm’s name and coordinates
-     * @return {@link FarmDTO} representing the newly created farm
-     * @throws IllegalArgumentException if the user does not exist, or if a farm with the same name already exists for this user
+     * Creates a new farm for the authenticated user.
+     * @param keycloakUserId Keycloak subject ID
+     * @param dto FarmDTO with farm data
+     * @return Created FarmDTO
      */
-    public FarmDTO createFarm(String userId, FarmDTO request) {
-        User user = userRepository.findByKeycloakId(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+    public FarmDTO createFarm(String keycloakUserId, FarmDTO dto) {
+        User owner = userRepository.findByKeycloakId(keycloakUserId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "User not found"));
 
-        if (farmRepository.existsByUser_KeycloakIdAndFarmName(userId, request.name())) {
-            throw new IllegalArgumentException("Farm with this name already exists for this user");
-        }
-        Farm farm = new Farm(user, request.name(), request.latitude(), request.longitude());
-        farmRepository.save(farm);
-
-        return new FarmDTO(farm.getFarmUuid(), farm.getFarmName(), farm.getLatitude(), farm.getLongitude());
+        // IMPORTANT: use the public Farm(User, farmName, lat, lon) constructor via DTO helper
+        Farm farm = FarmDTO.toNewEntity(owner, dto);
+        Farm saved = farmRepository.save(farm);
+        return FarmDTO.fromEntity(saved);
     }
 
     /**
-     * Updates the details of an existing farm owned by the specified user.
-     *
-     * @param userId   Keycloak ID of the user who owns the farm
-     * @param farmUuid UUID of the farm to update
-     * @param request  {@link FarmDTO} containing updated name and coordinates
-     * @return {@link FarmDTO} representing the updated farm
-     * @throws IllegalArgumentException if the farm does not exist, does not belong to the user, or if the new name is already in use by another farm of the same user
+     * Updates an existing farm owned by the user.
+     * @param keycloakUserId Keycloak subject ID
+     * @param farmUuid UUID of the farm
+     * @param dto FarmDTO containing updates
+     * @return Updated FarmDTO
      */
-    public FarmDTO updateFarm(String userId, UUID farmUuid, FarmDTO request) {
-        Farm farm = farmRepository.findByFarmUuidAndUser_KeycloakId(farmUuid, userId)
-                .orElseThrow(() -> new IllegalArgumentException("Farm not found or not owned by this user"));
+    public FarmDTO updateFarm(String keycloakUserId, UUID farmUuid, FarmDTO dto) {
+        Farm existing = farmRepository.findByFarmUuidAndUser_KeycloakId(farmUuid, keycloakUserId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Farm not found or not owned by current user"));
 
-        if (!farm.getFarmName().equals(request.name())
-                && farmRepository.existsByUser_KeycloakIdAndFarmName(userId, request.name())) {
-            throw new IllegalArgumentException("Farm with this name already exists for this user");
-        }
-        farm.setFarmName(request.name());
-        farm.setLatitude(request.latitude());
-        farm.setLongitude(request.longitude());
-
-        return new FarmDTO(farm.getFarmUuid(), farm.getFarmName(), farm.getLatitude(), farm.getLongitude());
+        FarmDTO.applyToEntity(existing, dto);
+        Farm updated = farmRepository.save(existing);
+        return FarmDTO.fromEntity(updated);
     }
 
     /**
-     * Deletes a farm owned by the specified user.
-     * Ensures that the user can only delete their own farms.
-     *
-     * @param userId   Keycloak ID of the user who owns the farm
+     * Deletes a farm owned by the authenticated user.
+     * @param keycloakUserId Keycloak subject ID
      * @param farmUuid UUID of the farm to delete
-     * @throws IllegalArgumentException if the farm does not exist or does not belong to the user
+     * @return Success message as a string
      */
-    public void deleteFarm(String userId, UUID farmUuid) {
-        Farm farm = farmRepository.findByFarmUuidAndUser_KeycloakId(farmUuid, userId)
-                .orElseThrow(() -> new IllegalArgumentException("Farm not found or not owned by this user"));
+    public String deleteFarm(String keycloakUserId, UUID farmUuid) {
+        Farm farm = farmRepository.findByFarmUuidAndUser_KeycloakId(farmUuid, keycloakUserId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Farm not found or not owned by current user"));
 
         farmRepository.delete(farm);
+        return "Farm '" + farm.getFarmName() + "' deleted successfully";
     }
 }

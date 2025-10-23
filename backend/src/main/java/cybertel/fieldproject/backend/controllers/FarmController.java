@@ -12,109 +12,91 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * REST controller managing Farm resources for the authenticated user (resolved from JWT).
- * Endpoints:
- *   GET    /farms            → list farms of current user
- *   GET    /farms/{farmId}   → get a specific farm (owned by current user)
- *   POST   /farms            → create a farm for current user
- *   PUT    /farms/{farmId}   → update a farm (owned by current user)
- *   DELETE /farms/{farmId}   → delete a farm (owned by current user)
+ * REST controller for managing Farm resources.
+ * Handles CRUD operations for farms owned by the authenticated user.
+ *
+ * Routes:
+ *   GET    /users/farms
+ *   GET    /users/farms/{farmUuid}
+ *   POST   /users/farms
+ *   PUT    /users/farms/{farmUuid}
+ *   DELETE /users/farms/{farmUuid}
  */
-
 @RestController
-@RequestMapping("/farms")
+@RequestMapping("/users/farms")
 public class FarmController {
-    /** Service for managing farms. */
+
     private final FarmService farmService;
 
-    /** Constructor.
-     * @param farmService Service for managing farms.
-     * */
     public FarmController(FarmService farmService) {
         this.farmService = farmService;
     }
 
     /**
-     * Extracts the Keycloak subject (UUID) from the authenticated user's JWT token.
-     *
-     * @param jwt JWT token containing user authentication details
-     * @return the Keycloak subject (UUID) as a string
-     * @throws IllegalArgumentException if the JWT does not contain the required {@code sub} claim
+     * Extracts the Keycloak subject ID from the JWT.
+     * @param jwt JWT containing user info
+     * @return Keycloak user ID
      */
-    private String currentUserId(Jwt jwt) {
-        // Keycloak 'sub' is a UUID string in standard setups
-        return jwt.getClaimAsString("sub");
+    private String keycloakId(@AuthenticationPrincipal Jwt jwt) {
+        if (jwt == null || jwt.getClaim("sub") == null)
+            throw new IllegalArgumentException("Missing 'sub' claim in JWT");
+        return jwt.getClaim("sub");
     }
 
     /**
-     * Retrieves all farms belonging to the currently authenticated user.
-     *
-     * @param jwt JWT token containing user authentication details
-     * @return {@link ResponseEntity} containing a list of {@link FarmDTO} objects representing the user's farms
-     * @throws IllegalArgumentException if the JWT is invalid or missing the {@code sub} claim
+     * Retrieves all farms owned by the current user.
+     * @param jwt current user's JWT
+     * @return List of FarmDTOs
      */
     @GetMapping
     public ResponseEntity<List<FarmDTO>> getFarms(@AuthenticationPrincipal Jwt jwt) {
-        String userId = currentUserId(jwt);
-        return ResponseEntity.ok(farmService.getFarmsByUser(userId));
+        return ResponseEntity.ok(farmService.getFarmsByUser(keycloakId(jwt)));
     }
 
     /**
-     * Retrieves a specific farm owned by the authenticated user.
-     *
-     * @param jwt JWT token containing user authentication details
-     * @param farmUuid UUID of the farm to retrieve
-     * @return {@link ResponseEntity} containing the {@link FarmDTO} representing the requested farm
-     * @throws IllegalArgumentException if the farm does not exist or is not owned by the user
+     * Retrieves a specific farm by its UUID.
+     * @param jwt current user's JWT
+     * @param farmUuid UUID of the farm
+     * @return FarmDTO
      */
     @GetMapping("/{farmUuid}")
-    public ResponseEntity<FarmDTO> getFarm(@PathVariable UUID farmUuid, @AuthenticationPrincipal Jwt jwt) {
-        String userId = currentUserId(jwt);
-        return ResponseEntity.ok(farmService.getFarm(userId, farmUuid));
+    public ResponseEntity<FarmDTO> getFarm(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID farmUuid) {
+        return ResponseEntity.ok(farmService.getFarmByUuid(keycloakId(jwt), farmUuid));
     }
 
     /**
-     * Creates a new farm for the authenticated user.
-     *
-     * @param jwt JWT token containing user authentication details
-     * @param request {@link FarmDTO} containing the farm’s name, latitude, and longitude
-     * @return {@link ResponseEntity} containing the created {@link FarmDTO} with its generated UUID
-     * @throws IllegalArgumentException if a farm with the same name already exists for this user
+     * Creates a new farm owned by the authenticated user.
+     * @param jwt current user's JWT
+     * @param dto FarmDTO containing new farm data
+     * @return Created FarmDTO
      */
     @PostMapping
-    public ResponseEntity<FarmDTO> createFarm(@RequestBody FarmDTO request, @AuthenticationPrincipal Jwt jwt) {
-        String userId = currentUserId(jwt);
-        FarmDTO created = farmService.createFarm(userId, request);
+    public ResponseEntity<FarmDTO> createFarm(@AuthenticationPrincipal Jwt jwt, @RequestBody FarmDTO dto) {
+        FarmDTO created = farmService.createFarm(keycloakId(jwt), dto);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     /**
-     * Updates an existing farm owned by the authenticated user.
-     *
-     * @param jwt JWT token containing user authentication details
-     * @param farmUuid UUID of the farm to update
-     * @param request {@link FarmDTO} containing updated name and coordinates
-     * @return {@link ResponseEntity} containing the updated {@link FarmDTO}
-     * @throws IllegalArgumentException if the farm does not exist, is not owned by the user, or if another farm with the same name already exists for this user
+     * Updates an existing farm.
+     * @param jwt current user's JWT
+     * @param farmUuid UUID of the farm
+     * @param dto FarmDTO with updated values
+     * @return Updated FarmDTO
      */
     @PutMapping("/{farmUuid}")
-    public ResponseEntity<FarmDTO> updateFarm(@PathVariable UUID farmUuid, @RequestBody FarmDTO request, @AuthenticationPrincipal Jwt jwt) {
-        String userId = currentUserId(jwt);
-        return ResponseEntity.ok(farmService.updateFarm(userId, farmUuid, request));
+    public ResponseEntity<FarmDTO> updateFarm(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID farmUuid, @RequestBody FarmDTO dto) {
+        return ResponseEntity.ok(farmService.updateFarm(keycloakId(jwt), farmUuid, dto));
     }
 
     /**
-     * Deletes an existing farm owned by the authenticated user.
-     *
-     * @param jwt JWT token containing user authentication details
-     * @param farmUuid UUID of the farm to delete
-     * @return {@link ResponseEntity} with HTTP 204 No Content if deletion is successful
-     * @throws IllegalArgumentException if the farm does not exist or is not owned by the user
+     * Deletes an existing farm.
+     * @param jwt current user's JWT
+     * @param farmUuid UUID of the farm
+     * @return Success message as String
      */
     @DeleteMapping("/{farmUuid}")
-    public ResponseEntity<Void> deleteFarm(@PathVariable UUID farmUuid, @AuthenticationPrincipal Jwt jwt) {
-        String userId = currentUserId(jwt);
-        farmService.deleteFarm(userId, farmUuid);
-        return ResponseEntity.noContent().build();
+    public ResponseEntity<String> deleteFarm(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID farmUuid) {
+        String message = farmService.deleteFarm(keycloakId(jwt), farmUuid);
+        return ResponseEntity.ok(message);
     }
 }

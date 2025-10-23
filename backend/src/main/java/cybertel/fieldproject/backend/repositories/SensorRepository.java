@@ -31,4 +31,12 @@ public interface SensorRepository extends JpaRepository<Sensor, UUID> {
      * @return Optional containing the found Sensor or empty if not found
      */
     Optional<Sensor> findBySerialNumber(String serialNumber);
+
+    /**
+     * Finds a sensor by its unique UUID identifier.
+     *
+     * @param sensorUuid the UUID of the sensor
+     * @return Optional containing the found Sensor or empty if not found
+     */
+    Optional<Sensor> findBySensorUuid(UUID sensorUuid);
 }

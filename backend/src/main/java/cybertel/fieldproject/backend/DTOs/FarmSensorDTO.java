@@ -1,22 +1,28 @@
 package cybertel.fieldproject.backend.DTOs;
 
 import cybertel.fieldproject.backend.entities.FarmSensor;
+import java.util.UUID;
 
+/**
+ * Immutable DTO used for sensor creation, update, and API responses.
+ * Exposes the sensorUuid for frontend identification but ignores it for input on creation.
+ *
+ */
 public record FarmSensorDTO (
         String serialNumber,
-        String sensorName
-
+        String sensorName,
+        UUID farmSensorUuid   // needed for DELETE
 ) {
-    public static FarmSensorDTO from(FarmSensor farmSensor) {
+    /**
+     * Maps an Entity to a DTO (used for all read responses).
+     * @param fs FarmSensor entity
+     * @return FarmSensorDTO
+     * */
+    public static FarmSensorDTO from(FarmSensor fs) {
         return new FarmSensorDTO(
-                farmSensor.getSensor().getSerialNumber(),
-                farmSensor.getSensorName()
+                fs.getSensor().getSerialNumber(),
+                fs.getSensorName(),
+                fs.getFarmSensorUuid()
         );
     }
-
-
 }
-
-
-
-

@@ -30,9 +30,7 @@ public class FarmSensorService {
     private final SensorRepository sensorRepository;
     private final FarmSensorRepository farmSensorRepository;
 
-    public FarmSensorService(FarmRepository farmRepository,
-                             SensorRepository sensorRepository,
-                             FarmSensorRepository farmSensorRepository) {
+    public FarmSensorService(FarmRepository farmRepository, SensorRepository sensorRepository, FarmSensorRepository farmSensorRepository) {
         this.farmRepository = farmRepository;
         this.sensorRepository = sensorRepository;
         this.farmSensorRepository = farmSensorRepository;
@@ -45,9 +43,10 @@ public class FarmSensorService {
      * @param keycloakUserId Keycloak subject ID (from JWT)
      * @param farmUuid UUID of the farm
      * @param body DTO containing the sensor serial number and optional name
+     * @return success message with succeeded assignment otherwise an error message
      * @throws ResponseStatusException if the farm or the sensor not being found, or if already assigned
      */
-    public void assignSensorToFarm(String keycloakUserId, UUID farmUuid, FarmSensorDTO body) {
+    public String assignSensorToFarm(String keycloakUserId, UUID farmUuid, FarmSensorDTO body) {
         Farm farm = farmRepository.findByFarmUuidAndUser_KeycloakId(farmUuid, keycloakUserId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Farm not found or not owned by current user"));
@@ -63,6 +62,7 @@ public class FarmSensorService {
 
         FarmSensor farmSensor = new FarmSensor(farm, sensor, body.sensorName());
         farmSensorRepository.save(farmSensor);
+        return "Sensor '" + body.serialNumber() + "' assigned successfully to farm " + farmUuid;
     }
 
     /**
@@ -70,7 +70,7 @@ public class FarmSensorService {
      *
      * @param keycloakUserId Keycloak subject ID (from JWT)
      * @param farmUuid UUID of the farm
-     * @return List of Sensor entities assigned to the farm
+     * @return List of FarmSensorDTOs assigned to the farm
      */
     @Transactional(readOnly = true)
     public List<FarmSensorDTO> getSensorsByFarm(String keycloakUserId, UUID farmUuid) {
@@ -90,8 +90,10 @@ public class FarmSensorService {
      *
      * @param keycloakUserId Keycloak subject ID (from JWT)
      * @param farmSensorUuid UUID of the assignment
+     * @return success message
+     * @throws ResponseStatusException if not found or unauthorized
      */
-    public void unassignSensor(String keycloakUserId, UUID farmSensorUuid) {
+    public String unassignSensor(String keycloakUserId, UUID farmSensorUuid) {
         FarmSensor assignment = farmSensorRepository.findByFarmSensorUuid(farmSensorUuid)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Assignment not found"));
@@ -103,5 +105,6 @@ public class FarmSensorService {
                         "Assignment does not belong to current user"));
 
         farmSensorRepository.delete(assignment);
+        return "Sensor unassigned successfully (assignment: " + farmSensorUuid + ")";
     }
 }
