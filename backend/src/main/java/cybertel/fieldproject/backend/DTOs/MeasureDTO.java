@@ -2,9 +2,22 @@ package cybertel.fieldproject.backend.DTOs;
 
 import java.time.LocalDateTime;
 
-public record MeasureDTO (
-    String serialNumber,
-    String measurementType,
-    double value,
-    LocalDateTime recordedAt
+/**
+ * Immutable Data Transfer Object for sensor measurement data.
+
+ * Represents a single measurement sent from a sensor device, containing
+ * information about the sensor, measurement type, value, and timestamp.
+ * Used for communication between the MQTT bridge, REST controllers,
+ * and backend services.
+ *
+ * @param serialNumber    UUID string identifying the sensor that produced the measurement
+ * @param measurementType name of the measurement type (e.g. "temperature", "humidity", "ph")
+ * @param value           numeric measurement value reported by the sensor
+ * @param recordedAt      timestamp when the measurement was recorded; may be null if automatically generated
+ */
+public record MeasureDTO(
+        String serialNumber,
+        String measurementType,
+        double value,
+        LocalDateTime recordedAt
 ) {}
