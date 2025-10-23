@@ -2,6 +2,7 @@ package cybertel.fieldproject.backend.repositories;
 
 import cybertel.fieldproject.backend.entities.Sensor;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 import java.util.Optional;
 import java.util.UUID;
@@ -39,4 +40,23 @@ public interface SensorRepository extends JpaRepository<Sensor, UUID> {
      * @return Optional containing the found Sensor or empty if not found
      */
     Optional<Sensor> findBySensorUuid(UUID sensorUuid);
+
+
+    /**
+     * Check that the userid and the sensor uuid match to the authenticated user.
+     * @param sensorUuid UUID of the sensor
+     * @param keycloakId Keycloak ID of the user
+     * @return Optional containing the found Sensor or empty if not found
+     * */
+    @Query("""
+    SELECT s
+    FROM Sensor s
+    JOIN FarmSensor fs ON fs.sensor.serialNumber = s.serialNumber
+    JOIN Farm f ON f.id = fs.farm.id
+    JOIN User u ON u.id = f.user.id
+    WHERE s.sensorUuid = :sensorUuid
+      AND u.keycloakId = :keycloakId
+    """)
+    Optional<Sensor> findBySensorUuidAndUserId(UUID sensorUuid, String keycloakId);
+
 }
