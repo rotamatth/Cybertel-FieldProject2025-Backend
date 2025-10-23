@@ -41,8 +41,7 @@ public class FarmSensor {
      * The unique constraint ensures that a sensor can appear only once in this table.
      */
     @OneToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "serial_number", referencedColumnName = "serial_number",
-            nullable = false, unique = true)
+    @JoinColumn(name = "serial_number", referencedColumnName = "serial_number", nullable = false, unique = true)
     private Sensor sensor;
 
     /** Timestamp indicating when the sensor was assigned to the farm. */

@@ -5,6 +5,8 @@ import cybertel.fieldproject.backend.entities.Sensor;
 import cybertel.fieldproject.backend.services.SensorService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -60,7 +62,7 @@ public class SensorController {
      * @return created Sensor entity with generated UUID
      * */
     @PostMapping
-    public ResponseEntity<Sensor> createSensor(@RequestBody SensorDTO dto) {
+    public ResponseEntity<Sensor> createSensor(@RequestBody SensorDTO dto, @AuthenticationPrincipal Jwt jwt) {
         Sensor created = sensorService.create(dto);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }

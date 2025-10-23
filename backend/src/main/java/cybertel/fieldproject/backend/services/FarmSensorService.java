@@ -44,10 +44,9 @@ public class FarmSensorService {
      * @param keycloakUserId Keycloak subject ID (from JWT)
      * @param farmUuid UUID of the farm
      * @param serialNumber primary key of the sensor
-     * @return Created FarmSensor entity
      * @throws ResponseStatusException if farm or sensor not found, or if already assigned
      */
-    public FarmSensor assignSensorToFarm(String keycloakUserId, UUID farmUuid, String serialNumber) {
+    public void assignSensorToFarm(String keycloakUserId, UUID farmUuid, String serialNumber) {
         Farm farm = farmRepository.findByFarmUuidAndUser_KeycloakId(farmUuid, keycloakUserId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Farm not found or not owned by current user"));
@@ -62,7 +61,7 @@ public class FarmSensorService {
         }
 
         FarmSensor farmSensor = new FarmSensor(farm, sensor);
-        return farmSensorRepository.save(farmSensor);
+        farmSensorRepository.save(farmSensor);
     }
 
     /**

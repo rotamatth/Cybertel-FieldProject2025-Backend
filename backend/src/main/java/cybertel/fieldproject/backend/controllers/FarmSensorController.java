@@ -1,5 +1,6 @@
 package cybertel.fieldproject.backend.controllers;
 
+import cybertel.fieldproject.backend.DTOs.SensorDTO;
 import cybertel.fieldproject.backend.entities.FarmSensor;
 import cybertel.fieldproject.backend.entities.Sensor;
 import cybertel.fieldproject.backend.services.FarmSensorService;
@@ -51,7 +52,7 @@ public class FarmSensorController {
      * @return List of Sensor entities assigned to the farm
      */
     @GetMapping
-    public ResponseEntity<List<Sensor>> getFarmSensors(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID farmUuid) {
+    public ResponseEntity<List<SensorDTO>> getFarmSensors(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID farmUuid) {
         List<Sensor> sensors = farmSensorService.getSensorsByFarm(keycloakId(jwt), farmUuid);
         return ResponseEntity.ok(sensors);
     }
@@ -66,9 +67,9 @@ public class FarmSensorController {
      * @return Created FarmSensor entity representing the new assignment
      */
     @PostMapping("/{serialNumber}")
-    public ResponseEntity<FarmSensor> assignSensor(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID farmUuid, @PathVariable String serialNumber) {
-        FarmSensor created = farmSensorService.assignSensorToFarm(keycloakId(jwt), farmUuid, serialNumber);
-        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    public ResponseEntity<String> assignSensor(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID farmUuid, @PathVariable String serialNumber) {
+        farmSensorService.assignSensorToFarm(keycloakId(jwt), farmUuid, serialNumber);
+        return ResponseEntity.status(HttpStatus.CREATED).body("created successfully");
     }
 
     /**
@@ -82,7 +83,7 @@ public class FarmSensorController {
      * @return 204 NO CONTENT on success
      */
     @DeleteMapping("/{farmSensorUuid}")
-    public ResponseEntity<Void> unassignSensor(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID farmUuid, @PathVariable UUID farmSensorUuid) {
+    public ResponseEntity<String> unassignSensor(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID farmUuid, @PathVariable UUID farmSensorUuid) {
         farmSensorService.unassignSensor(keycloakId(jwt), farmSensorUuid);
         return ResponseEntity.noContent().build();
     }
