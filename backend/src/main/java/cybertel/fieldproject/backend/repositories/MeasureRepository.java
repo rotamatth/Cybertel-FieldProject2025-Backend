@@ -22,4 +22,13 @@ public interface MeasureRepository extends JpaRepository<Measure, Long> {
      * @return a list containing up to 10 of the latest {@link Measure} entities
      */
     List<Measure> findTop10BySensor_SerialNumberOrderByRecordedAtDesc(String serialNumber);
+
+    /**
+     * Retrieves all measurements recorded by a specific sensor,
+     * ordered by timestamp in descending order.
+     *
+     * @param serialNumber the unique serial number of the sensor
+     * @return a list containing up to 10 of the latest {@link Measure} entities
+     */
+    List<Measure> findAllBySensor_SerialNumberOrderByRecordedAtDesc(String serialNumber);
 }

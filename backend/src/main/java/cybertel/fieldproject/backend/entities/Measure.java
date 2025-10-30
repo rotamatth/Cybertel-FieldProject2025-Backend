@@ -1,5 +1,6 @@
 package cybertel.fieldproject.backend.entities;
 
+import cybertel.fieldproject.backend.DTOs.MeasureDTO;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -58,6 +59,15 @@ public class Measure {
         this.recordedAt = recordedAt != null ? recordedAt : LocalDateTime.now();
     }
 
+    public static MeasureDTO toMeasureDTO(Measure measure) {
+        return new MeasureDTO(
+                measure.sensor.getSerialNumber(),
+                measure.measurementType.getName(),
+                measure.value,
+                measure.measurementType.getUnit(),
+                measure.recordedAt);
+    }
+
     /**
      * Returns the unique identifier of this measurement.
      * @return the measurement ID*/
@@ -107,4 +117,8 @@ public class Measure {
      * Sets the timestamp for when this measurement was recorded.
      * @param recordedAt the recording timestamp*/
     public void setRecordedAt(LocalDateTime recordedAt) { this.recordedAt = recordedAt; }
+
+    public String readMeasureMessage(byte[] payload) {
+        return new String(payload);
+    }
 }

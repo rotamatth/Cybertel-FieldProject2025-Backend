@@ -31,3 +31,10 @@ jwt:
     converter:
       principal-attribute: preferred_username
       resource-id: ${RESOURCE_ID}
+
+mqtt:
+  broker:
+    ip: ${MQTT_IP}
+    port: ${MQTT_PORT:1883}
+  user: ${MQTT_USER}
+  password: ${MQTT_PWD}

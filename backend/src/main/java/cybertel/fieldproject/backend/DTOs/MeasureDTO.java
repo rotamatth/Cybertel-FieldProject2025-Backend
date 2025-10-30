@@ -1,5 +1,6 @@
 package cybertel.fieldproject.backend.DTOs;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
@@ -13,11 +14,13 @@ import java.time.LocalDateTime;
  * @param serialNumber    UUID string identifying the sensor that produced the measurement
  * @param measurementType name of the measurement type (e.g. "temperature", "humidity", "ph")
  * @param value           numeric measurement value reported by the sensor
+ * @param unit            string representing the unit of the measure
  * @param recordedAt      timestamp when the measurement was recorded; may be null if automatically generated
  */
 public record MeasureDTO(
         String serialNumber,
         String measurementType,
-        double value,
+        BigDecimal value,
+        String unit,
         LocalDateTime recordedAt
 ) {}
