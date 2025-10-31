@@ -22,6 +22,10 @@ public class MeasurementType {
     @Column(nullable = false, unique = true, length = 100)
     private String name;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "topic", length = 100)
+    private SoilSensorType sensorType;
+
     /** Unit of measurement (e.g., "°C", "%", "pH", "µS/cm"). */
     @Column(length = 50)
     private String unit;
@@ -71,4 +75,12 @@ public class MeasurementType {
      * Sets the unit of this measurement type.
      * @param unit the unit of measurement*/
     public void setUnit(String unit) { this.unit = unit; }
+
+    public SoilSensorType getSensorType() {
+        return sensorType;
+    }
+
+    public void setSensorType(SoilSensorType sensorType) {
+        this.sensorType = sensorType;
+    }
 }

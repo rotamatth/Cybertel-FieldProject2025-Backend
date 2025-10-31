@@ -76,7 +76,7 @@ public class MeasureService {
 //    }
 
     @Transactional
-    public void saveMeasurement(String serialNumber, String measurementType, BigDecimal value) {
+    public Measure saveMeasurement(String serialNumber, String measurementType, BigDecimal value) {
         Sensor sensor = sensorRepository.findBySerialNumber(serialNumber)
                 .orElseThrow(() -> new IllegalArgumentException("Sensor not found: " + serialNumber));
 
@@ -90,6 +90,7 @@ public class MeasureService {
         );
 
         measureRepository.save(measure);
+        return measure;
     }
 
     /**
