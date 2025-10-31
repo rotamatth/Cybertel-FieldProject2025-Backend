@@ -1,0 +1,80 @@
+<html>
+<head>
+    <style>
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f4f7f9;
+            color: #333;
+            margin: 0;
+            padding: 0;
+        }
+        .container {
+            max-width: 600px;
+            margin: 30px auto;
+            background-color: #fff;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .header {
+            background-color: #d32f2f;
+            color: white;
+            text-align: center;
+            padding: 20px;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 22px;
+        }
+        .content {
+            padding: 25px;
+            font-size: 16px;
+            line-height: 1.6;
+        }
+        .content p {
+            margin: 10px 0;
+        }
+        .highlight {
+            color: #d32f2f;
+            font-weight: bold;
+        }
+        .footer {
+            text-align: center;
+            padding: 15px;
+            font-size: 13px;
+            color: #777;
+            border-top: 1px solid #eee;
+        }
+        .button {
+            display: inline-block;
+            margin-top: 15px;
+            padding: 10px 20px;
+            background-color: #d32f2f;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: bold;
+        }
+        .button:hover {
+            background-color: #b71c1c;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>🚨 Allarme sul sensore <strong>{{sensorName}}</strong> </h1>
+    </div>
+    <div class="content">
+        <p>Caro utente,</p>
+        <p>È stato rilevato un valore <span class="highlight">anomalo</span> dal sensore
+            <strong>{{sensorName}}</strong> sulla misura <strong>{{misura}}</strong>.</p>
+        <p>Ti consigliamo di consultare immediatamente il problema dall'applicazione.</p>
+        <a href="frontend-application://frontend-application.com" class="button">Vai alla Dashboard</a>
+    </div>
+    <div class="footer">
+        <p>Questo è un messaggio automatico inviato dal sistema di monitoraggio CyberTel.</p>
+    </div>
+</div>
+</body>
+</html>
