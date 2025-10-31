@@ -76,25 +76,24 @@ public class MeasureService {
 //    }
 
     @Transactional
-    public void saveMeasurement(MeasureDTO dto) {
-        Sensor sensor = sensorRepository.findBySerialNumber(dto.serialNumber())
-                .orElseThrow(() -> new IllegalArgumentException("Sensor not found: " + dto.serialNumber()));
+    public void saveMeasurement(String serialNumber, String measurementType, BigDecimal value) {
+        Sensor sensor = sensorRepository.findBySerialNumber(serialNumber)
+                .orElseThrow(() -> new IllegalArgumentException("Sensor not found: " + serialNumber));
 
-        MeasurementType type = measurementTypeRepository.findByNameIgnoreCase(dto.measurementType())
-                .orElseThrow(() -> new IllegalArgumentException("Measurement type not found: " + dto.measurementType()));
+        MeasurementType type = measurementTypeRepository.findByNameIgnoreCase(measurementType)
+                .orElseThrow(() -> new IllegalArgumentException("Measurement type not found: " + measurementType));
 
-        Measure measure = new Measure();
-        measure.setSensor(sensor);
-        measure.setMeasurementType(type);
-        measure.setValue(dto.value());
-        measure.setRecordedAt(dto.recordedAt() != null ? dto.recordedAt() : LocalDateTime.now());
+        Measure measure = new Measure(
+                sensor,
+                type,
+                value
+        );
 
         measureRepository.save(measure);
     }
 
     /**
      * Retrieves the 10 most recent measurements recorded by a specific sensor.
-
      * The method ensures that the sensor belongs to the requesting user
      * (based on Keycloak user ID) before returning any results.
      *
@@ -116,8 +115,7 @@ public class MeasureService {
     }
 
     /**
-     * Retrieves the 10 most recent measurements recorded by a specific sensor.
-
+     * Retrieves all measurements recorded by a specific sensor.
      * The method ensures that the sensor belongs to the requesting user
      * (based on Keycloak user ID) before returning any results.
      *

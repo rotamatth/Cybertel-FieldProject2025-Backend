@@ -5,7 +5,6 @@ import jakarta.persistence.*;
 /**
  * Represents a type of measurement that a sensor can produce,
  * such as temperature, humidity, pH, or salinity.
- *
  * Each MeasurementType defines a human-readable name and the
  * corresponding physical unit (e.g., °C, %, pH, µS/cm).
  */
@@ -37,6 +36,8 @@ public class MeasurementType {
      * @param unit the unit of the measurement type
      */
     public MeasurementType(String name, String unit) {
+        assert name != null && unit != null;
+
         this.name = name;
         this.unit = unit;
     }

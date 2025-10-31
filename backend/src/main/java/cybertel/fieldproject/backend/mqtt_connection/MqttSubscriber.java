@@ -12,6 +12,7 @@ import java.util.Arrays;
 
 @Component
 public class MqttSubscriber {
+
     private final MqttConnection mqttConnection;
 
     private final MeasureService measureService;
@@ -32,8 +33,7 @@ public class MqttSubscriber {
             try {
                 client.subscribe(sensor.getTopic(), (topic, msg) -> {
                     BigDecimal value = new BigDecimal(new String(msg.getPayload()));
-                    MeasureDTO dto = new MeasureDTO("1000", sensor.getLabel(), value, null, null);
-                    measureService.saveMeasurement(dto);
+                    measureService.saveMeasurement("1000", sensor.getLabel(), value);
                 });
                 System.out.println("Subscribed to topic " + sensor.getTopic());
             } catch (Exception e) {

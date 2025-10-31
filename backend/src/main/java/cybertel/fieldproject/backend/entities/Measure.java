@@ -38,7 +38,7 @@ public class Measure {
 
     /** The timestamp indicating when this measurement was recorded. */
     @Column(name = "recorded_at", nullable = false)
-    private LocalDateTime recordedAt = LocalDateTime.now();
+    private LocalDateTime recordedAt;
 
     /** Default constructor required by JPA. */
     public Measure() {}
@@ -50,13 +50,30 @@ public class Measure {
      * @param measurementType the MeasurementType of this measurement
      * @param value the recorded value
      * @param recordedAt the timestamp when the measurement was taken;
-     *                   if null, defaults to LocalDateTime.now()
+     *
      */
     public Measure(Sensor sensor, MeasurementType measurementType, BigDecimal value, LocalDateTime recordedAt) {
+        assert sensor != null && measurementType != null && value != null && recordedAt != null;
         this.sensor = sensor;
         this.measurementType = measurementType;
         this.value = value;
-        this.recordedAt = recordedAt != null ? recordedAt : LocalDateTime.now();
+        this.recordedAt = recordedAt;
+    }
+
+    /**
+     * Creates a new Measure entity with the given parameters.
+     *
+     * @param sensor the Sensor that produced this measurement
+     * @param measurementType the MeasurementType of this measurement
+     * @param value the recorded value
+     *
+     */
+    public Measure(Sensor sensor, MeasurementType measurementType, BigDecimal value) {
+        assert sensor != null && measurementType != null && value != null;
+        this.sensor = sensor;
+        this.measurementType = measurementType;
+        this.value = value;
+        this.recordedAt = LocalDateTime.now();
     }
 
     public static MeasureDTO toMeasureDTO(Measure measure) {
