@@ -33,7 +33,7 @@ public class NotificationService {
             notification.setSensor(measure.getSensor());
             notificationRepository.save(notification);
         } catch (Exception e) {
-            System.err.println("❌ Notification creation failed: " + e.getMessage());
+            System.err.println("Notification creation failed: " + e.getMessage());
             e.printStackTrace();
         }
     }
