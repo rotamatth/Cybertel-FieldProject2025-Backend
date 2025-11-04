@@ -12,25 +12,36 @@ import jakarta.persistence.*;
 @Table(name = "measurement_types")
 public class MeasurementType {
 
-    /** Unique identifier for the measurement type. */
+    /**
+     * Unique identifier for the measurement type.
+     * */
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "measurement_type_id")
     private Long id;
 
-    /** Descriptive name of the measurement type (e.g., "Temperature", "Humidity"). */
+    /**
+     * Descriptive name of the measurement type (e.g., "Temperature", "Humidity").
+     * */
     @Column(nullable = false, unique = true, length = 100)
     private String name;
 
+    /**
+     * Type of sensor that produces this measurement type.
+     */
     @Enumerated(EnumType.STRING)
     @Column(name = "topic", length = 100)
     private SoilSensorType sensorType;
 
-    /** Unit of measurement (e.g., "°C", "%", "pH", "µS/cm"). */
+    /**
+     * Unit of measurement (e.g., "°C", "%", "pH", "µS/cm").
+     * */
     @Column(length = 50)
     private String unit;
 
-    /** Default constructor required by JPA. */
+    /**
+     * Default constructor required by JPA.
+     * */
     public MeasurementType() {}
 
     /**
@@ -76,10 +87,16 @@ public class MeasurementType {
      * @param unit the unit of measurement*/
     public void setUnit(String unit) { this.unit = unit; }
 
+    /**
+     * Returns the type of sensor that produces this measurement type.
+     * @return the sensor type*/
     public SoilSensorType getSensorType() {
         return sensorType;
     }
 
+    /**
+     * Sets the type of sensor that produces this measurement type.
+     * @param sensorType the sensor type*/
     public void setSensorType(SoilSensorType sensorType) {
         this.sensorType = sensorType;
     }

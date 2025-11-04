@@ -60,10 +60,7 @@ public class MeasureController {
      * @return a {@link ResponseEntity} containing a list of recent {@link Measure} entities
      */
     @GetMapping("/sensors/{serialNumber}/latest")
-    public ResponseEntity<List<MeasureDTO>> getLatestMeasurements(
-            @PathVariable String serialNumber,
-            @AuthenticationPrincipal Jwt jwt
-    ) {
+    public ResponseEntity<List<MeasureDTO>> getLatestMeasurements( @PathVariable String serialNumber, @AuthenticationPrincipal Jwt jwt) {
         return ResponseEntity.ok(
                 measureService.getLatestMeasurements(serialNumber, jwt.getClaimAsString("sub"))
         );
@@ -79,10 +76,7 @@ public class MeasureController {
      * @return a {@link ResponseEntity} containing a list of recent {@link Measure} entities
      */
     @GetMapping("/sensors/{serialNumber}/all_measurements")
-    public ResponseEntity<List<MeasureDTO>> getAllMeasurements(
-            @PathVariable String serialNumber,
-            @AuthenticationPrincipal Jwt jwt
-    ) {
+    public ResponseEntity<List<MeasureDTO>> getAllMeasurements( @PathVariable String serialNumber, @AuthenticationPrincipal Jwt jwt) {
         return ResponseEntity.ok(
                 measureService.getAllMeasurements(serialNumber, jwt.getClaimAsString("sub"))
         );

@@ -9,17 +9,35 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import java.util.UUID;
 
+/**
+ * Handles the connection lifecycle with the MQTT broker.
+ * Creates and manages a reusable MQTT client for subscribing or publishing messages.
+ */
 @Component
 public class MqttConnection {
 
+    /**
+     * IP address of the MQTT broker.
+     * */
     @Value("${mqtt.broker.ip}")
     private String brokerIp;
     private IMqttClient subscriber;
 
+    /**
+     * Returns the currently active MQTT client instance.
+     * Used by other components to subscribe or publish messages.
+     *
+     * @return the active {@link IMqttClient} instance
+     */
     public IMqttClient getClient() {
         return subscriber;
     }
 
+    /**
+     * Establishes a connection to the MQTT broker.
+     * Uses automatic reconnection, clean sessions, and a random client ID.
+     * Executed automatically after bean initialization.
+     */
     @PostConstruct
     public void connect() {
         MqttConnectOptions options = new MqttConnectOptions();

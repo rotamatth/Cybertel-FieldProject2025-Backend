@@ -10,15 +10,28 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
+/**
+ * Listener for DangerNotificationEvent events.
+ * Sends an email to the user with the danger measurement.
+ */
 @Component
 public class DangerNotificationListener {
 
     private final MailService mailService;
 
+    /**
+     * Constructs a new DangerNotificationListener with the given MailService.
+     * @param mailService service for sending emails
+     * */
     public DangerNotificationListener(MailService mailService) {
         this.mailService = mailService;
     }
 
+    /**
+     * Handles DangerNotificationEvent events and sends an email to the user.
+     * @param event the event to handle
+     *
+     * */
     @EventListener
     public void handleDangerNotificationEvent(DangerNotificationEvent event) {
         try {

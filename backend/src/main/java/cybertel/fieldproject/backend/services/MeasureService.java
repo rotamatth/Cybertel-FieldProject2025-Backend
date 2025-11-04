@@ -4,14 +4,18 @@ import cybertel.fieldproject.backend.DTOs.MeasureDTO;
 import cybertel.fieldproject.backend.entities.Measure;
 import cybertel.fieldproject.backend.entities.MeasurementType;
 import cybertel.fieldproject.backend.entities.Sensor;
+import cybertel.fieldproject.backend.repositories.FarmSensorRepository;
 import cybertel.fieldproject.backend.repositories.MeasureRepository;
 import cybertel.fieldproject.backend.repositories.MeasurementTypeRepository;
 import cybertel.fieldproject.backend.repositories.SensorRepository;
+import org.springframework.data.crossstore.ChangeSetPersister;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -46,35 +50,24 @@ public class MeasureService {
         this.measurementTypeRepository = measurementTypeRepository;
     }
 
-//    /**
-//     * Saves a new measurement entry for a given sensor and measurement type.
-//
-//     * The method validates that the sensor belongs to the authenticated user
-//     * (via Keycloak ID) before persisting the measurement. If the provided
-//     * timestamp is {@code null}, the current time is automatically used.
-//     *
-//     * @param dto immutable {@link MeasureDTO} containing the measurement data
-//     * @param keycloakUserId  Keycloak user ID used to validate sensor ownership
-//     * @return the saved {@link Measure} entity
-//     * @throws IllegalArgumentException if the sensor or measurement type cannot be found
-//     */
-//    @Transactional
-//    public Measure saveMeasurement(MeasureDTO dto, String keycloakUserId) {
-//        Sensor sensor = sensorRepository.findBySensorUuidAndUserId(UUID.fromString(dto.serialNumber()), keycloakUserId)
-//                .orElseThrow(() -> new IllegalArgumentException("Sensor not found: " + dto.serialNumber()));
-//
-//        MeasurementType type = measurementTypeRepository.findByNameIgnoreCase(dto.measurementType())
-//                .orElseThrow(() -> new IllegalArgumentException("Measurement type not found: " + dto.measurementType()));
-//
-//        Measure measure = new Measure();
-//        measure.setSensor(sensor);
-//        measure.setMeasurementType(type);
-//        measure.setValue(dto.value());
-//        measure.setRecordedAt(dto.recordedAt() != null ? dto.recordedAt() : LocalDateTime.now());
-//
-//        return measureRepository.save(measure);
-//    }
 
+    /**
+     * Saves a new measurement entry for a given sensor and measurement type.
+     *
+     * This method is used for direct data ingestion from sensors through MQTT.
+     * It intentionally does not validate user or farm ownership because sensors may start transmitting data immediately
+     * after installation, before being paired with a farm. Once pairing occurs, all existing measurements remain
+     * valid and automatically linked through the sensor reference.
+     *
+     * The method focuses solely on persisting valid sensor data without ownership
+     * dependencies, ensuring no measurements are lost during the initial setup phase.
+     *
+     * @param serialNumber    the serial number of the sensor
+     * @param measurementType the name of the measurement type (for example, "temperature" or "humidity")
+     * @param value           the numeric value recorded by the sensor
+     * @return the saved {@link Measure} entity
+     * @throws IllegalArgumentException if the sensor or measurement type cannot be found
+     */
     @Transactional
     public Measure saveMeasurement(String serialNumber, String measurementType, BigDecimal value) {
         Sensor sensor = sensorRepository.findBySerialNumber(serialNumber)

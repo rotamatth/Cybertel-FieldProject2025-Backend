@@ -23,6 +23,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
      */
     Optional<User> findByKeycloakId(String keycloakId);
 
+    /**
+     * Finds a user by their unique UUID identifier.
+     * */
     @Query("""
         select u
         from User u

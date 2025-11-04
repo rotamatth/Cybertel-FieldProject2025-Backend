@@ -50,4 +50,25 @@ public interface FarmSensorRepository extends JpaRepository<FarmSensor, Long> {
      * @return true if the sensor is already assigned, false otherwise
      */
     boolean existsBySensor(Sensor sensor);
+
+    /**
+     * Finds the farm-sensor assignment for a sensor by its UUID and verifies that
+     * the farm belongs to the specified Keycloak user.
+     * Used to check whether a sensor belongs to the authenticated user.
+     */
+    Optional<FarmSensor> findBySensor_SensorUuidAndFarm_User_KeycloakId(UUID sensorUuid, String keycloakId);
+
+    /**
+     * Checks whether a given farm belongs to the specified Keycloak user.
+     * Used for validating farm ownership before returning notifications.
+     */
+    boolean existsByFarm_FarmUuidAndFarm_User_KeycloakId(UUID farmUuid, String keycloakId);
+
+    /**
+     * Checks whether a specific sensor belongs to a farm owned by a user.
+     * Used for validating ownership of a notification.
+     */
+    boolean existsBySensorAndFarm_User_KeycloakId(Sensor sensor, String keycloakId);
+
+
 }

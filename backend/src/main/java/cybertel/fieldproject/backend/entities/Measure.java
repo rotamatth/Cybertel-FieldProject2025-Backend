@@ -16,27 +16,37 @@ import java.time.LocalDateTime;
 @Table(name = "measures")
 public class Measure {
 
-    /** Unique identifier for the measurement record. */
+    /**
+     * Unique identifier for the measurement record.
+     * */
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "measure_id")
     private Long id;
 
-    /** The sensor that produced this measurement. */
+    /**
+     * The sensor that produced this measurement.
+     * */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "serial_number", referencedColumnName = "serial_number", nullable = false)
     private Sensor sensor;
 
-    /** The type of measurement (e.g., temperature, humidity, pH). */
+    /**
+     * The type of measurement (e.g., temperature, humidity, pH).
+     * */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "measurement_type_id", nullable = false)
     private MeasurementType measurementType;
 
-    /** The numeric value recorded for this measurement. */
+    /**
+     * The numeric value recorded for this measurement.
+     * */
     @Column(nullable = false, precision = 10, scale = 3)
     private BigDecimal value;
 
-    /** The timestamp indicating when this measurement was recorded. */
+    /**
+     * The timestamp indicating when this measurement was recorded.
+     * */
     @Column(name = "recorded_at", nullable = false)
     private LocalDateTime recordedAt;
 
@@ -76,6 +86,11 @@ public class Measure {
         this.recordedAt = LocalDateTime.now();
     }
 
+    /**
+     * Converts this entity into a DTO.
+     * @param measure the entity to convert
+     * @return the DTO representation of this entity
+     */
     public static MeasureDTO toMeasureDTO(Measure measure) {
         return new MeasureDTO(
                 measure.sensor.getSerialNumber(),
@@ -135,6 +150,11 @@ public class Measure {
      * @param recordedAt the recording timestamp*/
     public void setRecordedAt(LocalDateTime recordedAt) { this.recordedAt = recordedAt; }
 
+    /**
+     * Converts the payload of a received message into a string.
+     * @param payload the received message payload
+     * @return the message payload as a string
+     */
     public String readMeasureMessage(byte[] payload) {
         return new String(payload);
     }
