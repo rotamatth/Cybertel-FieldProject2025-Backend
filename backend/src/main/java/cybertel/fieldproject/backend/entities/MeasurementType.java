@@ -44,18 +44,6 @@ public class MeasurementType {
      * */
     public MeasurementType() {}
 
-    /**
-     * Creates a new MeasurementType with the specified name and unit.
-     *
-     * @param name the name of the measurement type
-     * @param unit the unit of the measurement type
-     */
-    public MeasurementType(String name, String unit) {
-        assert name != null && unit != null;
-
-        this.name = name;
-        this.unit = unit;
-    }
 
     /**
      * Returns the unique identifier of this measurement type.

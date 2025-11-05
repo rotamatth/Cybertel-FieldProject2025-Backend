@@ -4,18 +4,13 @@ import cybertel.fieldproject.backend.DTOs.MeasureDTO;
 import cybertel.fieldproject.backend.entities.Measure;
 import cybertel.fieldproject.backend.entities.MeasurementType;
 import cybertel.fieldproject.backend.entities.Sensor;
-import cybertel.fieldproject.backend.repositories.FarmSensorRepository;
 import cybertel.fieldproject.backend.repositories.MeasureRepository;
 import cybertel.fieldproject.backend.repositories.MeasurementTypeRepository;
 import cybertel.fieldproject.backend.repositories.SensorRepository;
-import org.springframework.data.crossstore.ChangeSetPersister;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -53,12 +48,12 @@ public class MeasureService {
 
     /**
      * Saves a new measurement entry for a given sensor and measurement type.
-     *
+
      * This method is used for direct data ingestion from sensors through MQTT.
      * It intentionally does not validate user or farm ownership because sensors may start transmitting data immediately
      * after installation, before being paired with a farm. Once pairing occurs, all existing measurements remain
      * valid and automatically linked through the sensor reference.
-     *
+
      * The method focuses solely on persisting valid sensor data without ownership
      * dependencies, ensuring no measurements are lost during the initial setup phase.
      *
