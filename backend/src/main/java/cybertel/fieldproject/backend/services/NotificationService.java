@@ -104,10 +104,7 @@ public class NotificationService {
         farmSensorRepository.findBySensor_SensorUuidAndFarm_User_KeycloakId(sensorUuid, keycloakUserId)
                 .orElseThrow(() -> new AccessDeniedException("Sensor not found or not owned by this user"));
 
-        return notificationRepository.findAllBySensor(sensorUuid)
-                .stream()
-                .map(Notification::toNotificationDTO)
-                .collect(Collectors.toList());
+        return notificationRepository.findAllBySensor(sensorUuid);
     }
 
     /**
@@ -118,10 +115,7 @@ public class NotificationService {
      */
     @Transactional(readOnly = true)
     public List<NotificationDTO> getNotificationsForUser(String keycloakUserId) {
-        return notificationRepository.findAllByUser(keycloakUserId)
-                .stream()
-                .map(Notification::toNotificationDTO)
-                .collect(Collectors.toList());
+        return notificationRepository.findAllByUser(keycloakUserId);
     }
 
     /**
@@ -139,10 +133,7 @@ public class NotificationService {
             throw new AccessDeniedException("You do not have access to this farm's notifications");
         }
 
-        return notificationRepository.findAllByFarm(farmUuid)
-                .stream()
-                .map(Notification::toNotificationDTO)
-                .collect(Collectors.toList());
+        return notificationRepository.findAllByFarm(farmUuid);
     }
 
     /**
@@ -169,10 +160,7 @@ public class NotificationService {
     }
 
     public List<NotificationDTO> getUnreadNotificationsForUser(String keycloakUserId) {
-        return notificationRepository.findByUserIdAndIsReadFalse(keycloakUserId)
-                .stream()
-                .map(Notification::toNotificationDTO)
-                .toList();
+        return notificationRepository.findByUserIdAndIsReadFalse(keycloakUserId);
     }
 
 

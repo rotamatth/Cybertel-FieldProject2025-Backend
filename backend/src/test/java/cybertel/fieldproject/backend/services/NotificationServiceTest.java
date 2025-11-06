@@ -171,7 +171,7 @@ class NotificationServiceTest {
         notification.setSensor(sensor);
         notification.setTimestamp(LocalDateTime.now());
 
-        when(notificationRepository.findAllBySensor(sensorUuid)).thenReturn(List.of(notification));
+        when(notificationRepository.findAllBySensor(sensorUuid));
 
         List<NotificationDTO> dtos = notificationService.getNotificationsForSensor(sensorUuid, "user-4");
 
@@ -198,8 +198,7 @@ class NotificationServiceTest {
 
         when(farmSensorRepository.existsByFarm_FarmUuidAndFarm_User_KeycloakId(farmUuid, "kc-user"))
                 .thenReturn(true);
-        when(notificationRepository.findAllByFarm(farmUuid))
-                .thenReturn(List.of(notification));
+        when(notificationRepository.findAllByFarm(farmUuid));
 
         List<NotificationDTO> dtos = notificationService.getNotificationsForFarm(farmUuid, "kc-user");
 

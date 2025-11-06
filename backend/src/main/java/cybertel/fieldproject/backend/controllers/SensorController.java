@@ -47,15 +47,15 @@ public class SensorController {
      * @param jwt          the authenticated user's JWT
      * @return SensorDTO if found and authorized, otherwise 403 or 404
      */
-    @GetMapping("/serial/{serialNumber}")
-    public ResponseEntity<SensorDTO> getSensorBySerialForUser(
-            @PathVariable String serialNumber,
-            @AuthenticationPrincipal Jwt jwt
-    ) {
-        String userKeycloakId = jwt.getClaimAsString("sub");
-        SensorDTO sensor = sensorService.getSensorBySerialAndUser(serialNumber, userKeycloakId);
-        return ResponseEntity.ok(sensor);
-    }
+//    @GetMapping("/serial/{serialNumber}")
+//    public ResponseEntity<SensorDTO> getSensorBySerialForUser(
+//            @PathVariable String serialNumber,
+//            @AuthenticationPrincipal Jwt jwt
+//    ) {
+//        String userKeycloakId = jwt.getClaimAsString("sub");
+//        SensorDTO sensor = sensorService.getSensorBySerialAndUser(serialNumber, userKeycloakId);
+//        return ResponseEntity.ok(sensor);
+//    }
 
 
     //TODO: Assign API to admin only
@@ -110,12 +110,12 @@ public class SensorController {
      * @param jwt the authenticated user's JWT
      * @return list of SensorDTOs if user owns the farm, otherwise 403 FORBIDDEN
      */
-    @GetMapping("/farms/{farmUuid}")
-    public ResponseEntity<List<SensorDTO>> getSensorsByFarmAndUser(@PathVariable UUID farmUuid, @AuthenticationPrincipal Jwt jwt) {
-        String userKeycloakId = jwt.getClaimAsString("sub");
-        List<SensorDTO> sensors = sensorService.getSensorsByFarmAndUser(farmUuid, userKeycloakId);
-        return ResponseEntity.ok(sensors);
-    }
+//    @GetMapping("/farms/{farmUuid}")
+//    public ResponseEntity<List<SensorDTO>> getSensorsByFarmAndUser(@PathVariable UUID farmUuid, @AuthenticationPrincipal Jwt jwt) {
+//        String userKeycloakId = jwt.getClaimAsString("sub");
+//        List<SensorDTO> sensors = sensorService.getSensorsByFarmAndUser(farmUuid, userKeycloakId);
+//        return ResponseEntity.ok(sensors);
+//    }
 
 
     //TODO: adding a new /endpoint to delete the coupling/sync form farm to FarmSensor and from FarmSensor to Sensor

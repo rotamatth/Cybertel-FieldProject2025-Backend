@@ -1,5 +1,6 @@
 package cybertel.fieldproject.backend.repositories;
 
+import cybertel.fieldproject.backend.DTOs.NotificationDTO;
 import cybertel.fieldproject.backend.entities.Notification;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -33,12 +34,22 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
      * @return list of {@link Notification} linked to the given sensor
      */
     @Query("""
-        SELECT n FROM Notification n
+        SELECT new cybertel.fieldproject.backend.DTOs.NotificationDTO(
+            n.notificationDid,
+            fs.sensorName,
+            s.serialNumber,
+            n.severity,
+            n.title,
+            n.content,
+            n.read,
+            n.timestamp
+        ) FROM Notification n
         JOIN n.sensor s
+        JOIN FarmSensor fs ON fs.sensor = s
         WHERE s.sensorUuid = :sensorUuid
         ORDER BY n.timestamp DESC
     """)
-    List<Notification> findAllBySensor(@Param("sensorUuid") UUID sensorUuid);
+    List<NotificationDTO> findAllBySensor(@Param("sensorUuid") UUID sensorUuid);
 
     /**
      * Retrieves all notifications belonging to sensors assigned to farms owned by a given user.
@@ -48,7 +59,17 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
      * @return list of {@link Notification} belonging to the user
      */
     @Query("""
-        SELECT n FROM Notification n
+        SELECT new cybertel.fieldproject.backend.DTOs.NotificationDTO(
+            n.notificationDid,
+            fs.sensorName,
+            s.serialNumber,
+            n.severity,
+            n.title,
+            n.content,
+            n.read,
+            n.timestamp
+        )
+        FROM Notification n
         JOIN n.sensor s
         JOIN FarmSensor fs ON fs.sensor = s
         JOIN fs.farm f
@@ -56,7 +77,7 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
         WHERE u.keycloakId = :keycloakId
         ORDER BY n.timestamp DESC
     """)
-    List<Notification> findAllByUser(@Param("keycloakId") String keycloakId);
+    List<NotificationDTO> findAllByUser(@Param("keycloakId") String keycloakId);
 
     /**
      * Retrieves all notifications related to sensors assigned to a specific farm.
@@ -65,13 +86,22 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
      * @return list of {@link Notification} associated with the farm
      */
     @Query("""
-        SELECT n FROM Notification n
+       SELECT new cybertel.fieldproject.backend.DTOs.NotificationDTO(
+            n.notificationDid,
+            fs.sensorName,
+            s.serialNumber,
+            n.severity,
+            n.title,
+            n.content,
+            n.read,
+            n.timestamp
+        ) FROM Notification n
         JOIN n.sensor s
         JOIN FarmSensor fs ON fs.sensor = s
         WHERE fs.farm.farmUuid = :farmUuid
         ORDER BY n.timestamp DESC
     """)
-    List<Notification> findAllByFarm(@Param("farmUuid") UUID farmUuid);
+    List<NotificationDTO> findAllByFarm(@Param("farmUuid") UUID farmUuid);
 
 
     /**
@@ -84,5 +114,25 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
      * @param keycloakUserId the unique identifier of the user (typically the Keycloak "sub" claim)
      * @return a collection of unread notifications associated with the user
      */
-    List<Notification> findByUserIdAndIsReadFalse(String keycloakUserId);
+    @Query("""
+        SELECT new cybertel.fieldproject.backend.DTOs.NotificationDTO(
+            n.notificationDid,
+            fs.sensorName,
+            s.serialNumber,
+            n.severity,
+            n.title,
+            n.content,
+            n.read,
+            n.timestamp
+        )
+        FROM Notification n
+        JOIN n.sensor s
+        JOIN FarmSensor fs ON fs.sensor = s
+        JOIN fs.farm f
+        JOIN f.user u
+        WHERE u.keycloakId = :keycloakUserId
+          AND n.read = false
+        ORDER BY n.timestamp DESC
+    """)
+    List<NotificationDTO> findByUserIdAndIsReadFalse(String keycloakUserId);
 }

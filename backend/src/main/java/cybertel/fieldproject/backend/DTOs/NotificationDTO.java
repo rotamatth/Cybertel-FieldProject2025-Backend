@@ -11,7 +11,7 @@ import java.util.UUID;
  */
 public record NotificationDTO(
         UUID notificationDid,
-        UUID sensorUuid,
+        String sensorName,
         String sensorSerial,
         NotificationSeverity severity,
         String title,

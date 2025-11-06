@@ -35,7 +35,7 @@ class NotificationDTOTest {
         notification.setRead(true);
         notification.setSensor(sensor);
 
-        NotificationDTO dto = Notification.toNotificationDTO(notification);
+        NotificationDTO dto = Notification.toNotificationDTO(notification, null);
 
         assertThat(dto.notificationDid()).isEqualTo(did);
         assertThat(dto.sensorUuid()).isEqualTo(sensor.getSensorUuid());
@@ -53,7 +53,7 @@ class NotificationDTOTest {
         Notification notification =
                 new Notification(NotificationSeverity.SUCCESS, "title", "content");
 
-        NotificationDTO dto = Notification.toNotificationDTO(notification);
+        NotificationDTO dto = Notification.toNotificationDTO(notification, null);
 
         assertThat(dto.sensorUuid()).isNull();
         assertThat(dto.sensorSerial()).isNull();
@@ -65,6 +65,6 @@ class NotificationDTOTest {
     @Test
     @DisplayName("Returns null when input Notification is null")
     void toNotificationDTOReturnsNullForNullInput() {
-        assertThat(Notification.toNotificationDTO(null)).isNull();
+        assertThat(Notification.toNotificationDTO(null, null)).isNull();
     }
 }

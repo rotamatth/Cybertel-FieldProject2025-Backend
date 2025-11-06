@@ -80,15 +80,16 @@ public class Notification {
 
     /**
      * Converts this entity into a DTO.
+     *
      * @param notification the entity to convert
      * @return the DTO representation of this entity
-     * */
+     */
     public static NotificationDTO toNotificationDTO(Notification notification) {
         if (notification == null) return null;
 
         return new NotificationDTO(
                 notification.getNotificationDid(),
-                notification.getSensor() != null ? notification.getSensor().getSensorUuid() : null,
+                "",
                 notification.getSensor() != null ? notification.getSensor().getSerialNumber() : null,
                 notification.getSeverity(),
                 notification.getTitle(),

@@ -70,7 +70,7 @@ public interface SensorRepository extends JpaRepository<Sensor, UUID> {
      * @param userKeycloakId the Keycloak ID of the authenticated user
      * @return {@code true} if such a sensor exists and belongs to one of the user's farms, {@code false} otherwise
      */
-    boolean existsBySerialNumberAndFarmSensors_Farm_Owner_KeycloakId(String serialNumber, String userKeycloakId);
+    //boolean existsBySerialNumberAndFarmSensors_Farm_Owner_KeycloakId(String serialNumber, String userKeycloakId);
 
     /**
      * Retrieves all sensors linked to a specific farm, regardless of the user.
@@ -78,7 +78,7 @@ public interface SensorRepository extends JpaRepository<Sensor, UUID> {
      * @param farmUuid the UUID of the farm
      * @return a {@link List} of {@link Sensor} entities associated with the specified farm
      */
-    List<Sensor> findAllByFarmSensors_Farm_Uuid(UUID farmUuid);
+    //List<Sensor> findAllByFarmSensors_Farm_Uuid(UUID farmUuid);
 
     /**
      * Checks if a farm identified by its UUID belongs to a specific Keycloak user.
@@ -90,7 +90,7 @@ public interface SensorRepository extends JpaRepository<Sensor, UUID> {
      * @param userKeycloakId the Keycloak ID of the authenticated user
      * @return {@code true} if the farm belongs to the user, {@code false} otherwise
      */
-    boolean existsByFarmSensors_Farm_UuidAndFarmSensors_Farm_Owner_KeycloakId(UUID farmUuid, String userKeycloakId);
+    //boolean existsByFarmSensors_Farm_UuidAndFarmSensors_Farm_Owner_KeycloakId(UUID farmUuid, String userKeycloakId);
 
 
 }
