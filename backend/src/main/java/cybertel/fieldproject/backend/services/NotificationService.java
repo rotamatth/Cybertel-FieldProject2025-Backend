@@ -168,5 +168,14 @@ public class NotificationService {
         notificationRepository.save(notification);
     }
 
+    public List<NotificationDTO> getUnreadNotificationsForUser(String keycloakUserId) {
+        return notificationRepository.findByUserIdAndIsReadFalse(keycloakUserId)
+                .stream()
+                .map(Notification::toNotificationDTO)
+                .toList();
+    }
+
+
+
 
 }

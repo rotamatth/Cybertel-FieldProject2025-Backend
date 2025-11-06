@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -71,4 +72,17 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
         ORDER BY n.timestamp DESC
     """)
     List<Notification> findAllByFarm(@Param("farmUuid") UUID farmUuid);
+
+
+    /**
+     * Retrieves all unread notifications belonging to the specified user.
+
+     * This query automatically filters notifications where {@code isRead = false}
+     * for the given {@code userId}, using Spring Data JPA’s derived query mechanism.
+
+     *
+     * @param keycloakUserId the unique identifier of the user (typically the Keycloak "sub" claim)
+     * @return a collection of unread notifications associated with the user
+     */
+    List<Notification> findByUserIdAndIsReadFalse(String keycloakUserId);
 }

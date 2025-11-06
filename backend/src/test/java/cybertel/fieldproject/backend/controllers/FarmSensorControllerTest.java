@@ -1,13 +1,16 @@
 package cybertel.fieldproject.backend.controllers;
 
 import cybertel.fieldproject.backend.DTOs.FarmSensorDTO;
+import cybertel.fieldproject.backend.config.SecurityTestConfig;
 import cybertel.fieldproject.backend.services.FarmSensorService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -21,7 +24,9 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@WebMvcTest(FarmSensorController.class)
+@WebMvcTest(controllers = FarmController.class)
+@Import(SecurityTestConfig.class)
+@ActiveProfiles("test")
 class FarmSensorControllerTest {
 
     @Autowired

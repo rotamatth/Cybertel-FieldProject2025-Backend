@@ -1,0 +1,11 @@
+server:
+  address: 127.0.0.1
+  port: 0
+
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost/fake
+          jwk-set-uri: http://localhost/fake

@@ -24,7 +24,7 @@ The backend follows a layered architecture that promotes separation of concerns:
 controllers/      → REST endpoints  
 services/         → business logic, validation, and event handling  
 repositories/     → Spring Data JPA repositories  
-entities/         → JPA domain models  
+entities/         → JPA domain models
 DTOs/             → input/output data transfer objects  
 mqtt_connection/  → MQTT listener and message processing  
 configuration/    → security and application configuration
@@ -34,6 +34,7 @@ Core Domain Model
 • User — authenticated via Keycloak ("sub" claim)
 • Farm — represents a managed agricultural area
 • Sensor — device linked to a farm that produces measurements
+• FarmSensor — entities that link farms and sensors
 • Measure — individual data entries collected from sensors
 • Notification — created when danger thresholds are exceeded
 
@@ -67,16 +68,16 @@ cd backend
 
 Define these environment variables in your IntelliJ run configuration or shell:
 
-DB_HOST=192.168.10.4
-DB_NAME=fiel_project_2025
-DB_PORT=3306
+DB_HOST= //TODO IP or hostname of MySQL instance
+DB_NAME= //TODO name of the DB
+DB_PORT= //TODO
 DB_USER= //TODO 
 DB_PWD= //TODO
 IP=localhost
-ISSUER_URI=http://192.168.10.4:8080/realms/cybertel-stage
-JWK_SET_URI=http://192.168.10.4:8080/realms/cybertel-stage/protocol/openid-connect/certs
-RESOURCE_ID=backend-application
-SERVER_PORT=3000
+ISSUER_URI= //TODO
+JWK_SET_URI= //TODO
+RESOURCE_ID= //TODO name of the client
+SERVER_PORT=3000 //TODO
 
 Alternatively, these can be defined in application.yml.
 

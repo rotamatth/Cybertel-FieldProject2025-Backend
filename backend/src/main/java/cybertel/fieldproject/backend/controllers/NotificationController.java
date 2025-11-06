@@ -56,15 +56,23 @@ public class NotificationController {
     }
 
     /**
-     * Retrieves all notifications for the authenticated user across all farms and sensors.
+     * Retrieves notifications for the authenticated user.
+     * Can optionally be filtered to show only unread notifications.
+     * Example:
+     * GET /notifications/me?unread=true
      *
+     * @param unread if true, only return unread notifications
      * @param jwt current authenticated user's JWT
      * @return list of {@link NotificationDTO} belonging to the user
      */
     @GetMapping("/me")
-    public ResponseEntity<List<NotificationDTO>> getNotificationsForUser(@AuthenticationPrincipal Jwt jwt) {
+    public ResponseEntity<List<NotificationDTO>> getNotificationsForUser(@RequestParam(name = "unread", defaultValue = "false") boolean unread, @AuthenticationPrincipal Jwt jwt) {
+
         String keycloakUserId = jwt.getClaimAsString("sub");
-        List<NotificationDTO> list = notificationService.getNotificationsForUser(keycloakUserId);
+        List<NotificationDTO> list = unread
+                ? notificationService.getUnreadNotificationsForUser(keycloakUserId)
+                : notificationService.getNotificationsForUser(keycloakUserId);
+
         return ResponseEntity.ok(list);
     }
 
@@ -82,4 +90,5 @@ public class NotificationController {
         List<NotificationDTO> list = notificationService.getNotificationsForFarm(farmUuid, keycloakUserId);
         return ResponseEntity.ok(list);
     }
+
 }

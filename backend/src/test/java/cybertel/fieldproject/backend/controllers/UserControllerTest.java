@@ -1,6 +1,7 @@
 package cybertel.fieldproject.backend.controllers;
 
 import cybertel.fieldproject.backend.DTOs.UserDTO;
+import cybertel.fieldproject.backend.config.SecurityTestConfig;
 import cybertel.fieldproject.backend.exception.UserAuthenticationException;
 import cybertel.fieldproject.backend.services.UserService;
 import org.junit.jupiter.api.DisplayName;
@@ -9,9 +10,11 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -20,8 +23,9 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@WebMvcTest(UserController.class)
-@DisplayName("UserController endpoints")
+@WebMvcTest(controllers = FarmController.class)
+@Import(SecurityTestConfig.class)
+@ActiveProfiles("test")
 class UserControllerTest {
 
     @Autowired

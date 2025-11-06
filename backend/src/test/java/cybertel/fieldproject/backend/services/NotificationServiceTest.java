@@ -1,6 +1,7 @@
 package cybertel.fieldproject.backend.services;
 
 import cybertel.fieldproject.backend.DTOs.NotificationDTO;
+import cybertel.fieldproject.backend.TestFixtures;
 import cybertel.fieldproject.backend.entities.*;
 import cybertel.fieldproject.backend.events.DangerNotificationEvent;
 import cybertel.fieldproject.backend.repositories.FarmSensorRepository;
@@ -41,10 +42,10 @@ class NotificationServiceTest {
 
     @BeforeEach
     void setUp() {
-        sensor = new Sensor("serial", "model", true, null, null);
-        sensor.onCreate();
-        //TODO: fix this since we took away the constructure
-        measurementType = new MeasurementType("temperature", "°C");
+        sensor = TestFixtures.sampleSensor("SERIAL-001");
+        measurementType = new MeasurementType();
+        measurementType.setName("Temperature");
+        measurementType.setUnit("°C");
         measurementType.setSensorType(SoilSensorType.TEMP);
     }
 

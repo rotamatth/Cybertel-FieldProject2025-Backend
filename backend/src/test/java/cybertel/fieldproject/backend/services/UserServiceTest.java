@@ -22,9 +22,13 @@ import static org.mockito.Mockito.*;
 @DisplayName("UserService – syncAuthenticatedUser")
 class UserServiceTest {
 
+    /**
+     * Mocks is used to mock the repository.*/
     @Mock
     private UserRepository userRepository;
 
+    /**
+     * InjectMocks is used to inject the mocked repository into the service under test.*/
     @InjectMocks
     private UserService userService;
 

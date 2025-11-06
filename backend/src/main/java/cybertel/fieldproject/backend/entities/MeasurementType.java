@@ -88,4 +88,5 @@ public class MeasurementType {
     public void setSensorType(SoilSensorType sensorType) {
         this.sensorType = sensorType;
     }
+
 }

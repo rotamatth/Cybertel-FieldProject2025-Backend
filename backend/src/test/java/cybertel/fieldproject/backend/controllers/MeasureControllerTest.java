@@ -1,12 +1,15 @@
 package cybertel.fieldproject.backend.controllers;
 
 import cybertel.fieldproject.backend.DTOs.MeasureDTO;
+import cybertel.fieldproject.backend.config.SecurityTestConfig;
 import cybertel.fieldproject.backend.services.MeasureService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -20,7 +23,9 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@WebMvcTest(controllers = MeasureController.class)
+@WebMvcTest(controllers = FarmController.class)
+@Import(SecurityTestConfig.class)
+@ActiveProfiles("test")
 @DisplayName("MeasureController")
 class MeasureControllerTest {
 

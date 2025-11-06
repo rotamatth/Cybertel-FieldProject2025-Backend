@@ -4,6 +4,8 @@ import cybertel.fieldproject.backend.entities.Sensor;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
+
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -58,5 +60,37 @@ public interface SensorRepository extends JpaRepository<Sensor, UUID> {
       AND u.keycloakId = :keycloakId
     """)
     Optional<Sensor> findBySensorUuidAndUserId(UUID sensorUuid, String keycloakId);
+
+
+    /**
+     * Checks if a sensor with the given serial number exists and belongs to
+     * a farm owned by the specified Keycloak user.
+     *
+     * @param serialNumber the serial number of the sensor
+     * @param userKeycloakId the Keycloak ID of the authenticated user
+     * @return {@code true} if such a sensor exists and belongs to one of the user's farms, {@code false} otherwise
+     */
+    boolean existsBySerialNumberAndFarmSensors_Farm_Owner_KeycloakId(String serialNumber, String userKeycloakId);
+
+    /**
+     * Retrieves all sensors linked to a specific farm, regardless of the user.
+     *
+     * @param farmUuid the UUID of the farm
+     * @return a {@link List} of {@link Sensor} entities associated with the specified farm
+     */
+    List<Sensor> findAllByFarmSensors_Farm_Uuid(UUID farmUuid);
+
+    /**
+     * Checks if a farm identified by its UUID belongs to a specific Keycloak user.
+
+     * This method is typically used to verify ownership before performing
+     * sensor retrieval operations or updates.
+     *
+     * @param farmUuid the UUID of the farm
+     * @param userKeycloakId the Keycloak ID of the authenticated user
+     * @return {@code true} if the farm belongs to the user, {@code false} otherwise
+     */
+    boolean existsByFarmSensors_Farm_UuidAndFarmSensors_Farm_Owner_KeycloakId(UUID farmUuid, String userKeycloakId);
+
 
 }

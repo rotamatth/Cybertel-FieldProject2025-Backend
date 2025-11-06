@@ -99,4 +99,64 @@ public class SensorService {
         sensorRepository.delete(existing);
         return "Sensor " + sensorUuid + " deleted successfully";
     }
+
+    /**
+     * Retrieves a sensor by its serial number,
+     * ensuring that it belongs to a farm owned by the authenticated user.
+     *
+     * @param serialNumber  Serial number of the sensor to retrieve
+     * @param userKeycloakId Keycloak ID of the authenticated user (from JWT)
+     * @return SensorDTO if found and owned by the user
+     * @throws ResponseStatusException if not found or unauthorized
+     */
+    public SensorDTO getSensorBySerialAndUser(String serialNumber, String userKeycloakId) {
+        // Find sensor by serial number
+        Sensor sensor = sensorRepository.findBySerialNumber(serialNumber)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Sensor not found: " + serialNumber));
+
+        // Verify the sensor is linked to a farm owned by the authenticated user
+        boolean isOwnedByUser = sensorRepository.existsBySerialNumberAndFarmSensors_Farm_Owner_KeycloakId(
+                serialNumber, userKeycloakId);
+
+        if (!isOwnedByUser) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Sensor does not belong to any farm owned by the authenticated user");
+        }
+
+        return SensorDTO.fromEntity(sensor);
+    }
+
+    /**
+     * Retrieves all sensors belonging to a specific farm owned by the authenticated user.
+     *
+     * @param farmUuid UUID of the farm
+     * @param userKeycloakId Keycloak ID of the authenticated user (from JWT)
+     * @return List of SensorDTOs belonging to that farm
+     * @throws ResponseStatusException if the farm is not owned by the user or has no sensors
+     */
+    public List<SensorDTO> getSensorsByFarmAndUser(UUID farmUuid, String userKeycloakId) {
+        boolean isOwnedByUser = sensorRepository
+                .existsByFarmSensors_Farm_UuidAndFarmSensors_Farm_Owner_KeycloakId(farmUuid, userKeycloakId);
+
+        if (!isOwnedByUser) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Farm does not belong to the authenticated user"
+            );
+        }
+        List<Sensor> sensors = sensorRepository.findAllByFarmSensors_Farm_Uuid(farmUuid);
+
+        if (sensors.isEmpty()) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "No sensors found for farm: " + farmUuid
+            );
+        }
+        return sensors.stream()
+                .map(SensorDTO::fromEntity)
+                .collect(Collectors.toList());
+    }
+
+
 }

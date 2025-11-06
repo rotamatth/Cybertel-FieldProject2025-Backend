@@ -70,11 +70,11 @@ class SensorServiceTest {
 
         when(sensorRepository.findAll()).thenReturn(List.of(first, second));
 
-        List<SensorDTO> dtos = sensorService.getAllSensors();
+        List<SensorDTO> DTOs = sensorService.getAllSensors();
 
-        assertEquals(2, dtos.size());
-        assertEquals(first.getSerialNumber(), dtos.get(0).serialNumber());
-        assertEquals(second.getSerialNumber(), dtos.get(1).serialNumber());
+        assertEquals(2, DTOs.size());
+        assertEquals(first.getSerialNumber(), DTOs.get(0).serialNumber());
+        assertEquals(second.getSerialNumber(), DTOs.get(1).serialNumber());
     }
 
     // ----------------------------------------------------------------------

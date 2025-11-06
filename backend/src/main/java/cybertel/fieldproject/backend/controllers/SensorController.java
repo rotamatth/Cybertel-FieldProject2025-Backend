@@ -16,12 +16,6 @@ import java.util.UUID;
  * Sensors are associated with a Farm.
  * Sensors can be created independently before being linked to a Farm.
  * Endpoints allow CRUD operations on sensors stored in the system.
- *
- * Hierarchy (future extension):
- *   /users/farms/{farmUuid}/sensors
- *
- * For now, sensors are managed under the base path:
- *   /sensors
  */
 @RestController
 @RequestMapping("/sensors")
@@ -44,14 +38,25 @@ public class SensorController {
     }
 
     /**
-     * Retrieves a single sensor by its unique UUID identifier.
-     * @param sensorUuid UUID of the sensor to retrieve
-     * @return SensorDTO if found, otherwise 404 NOT FOUND
+     * Retrieves a single sensor by its serial number.
+     * Ensures that the sensor belongs to a farm owned by the authenticated user.
+     * Example:
+     * GET /sensors/serial/{serialNumber}
+     *
+     * @param serialNumber serial number of the sensor
+     * @param jwt          the authenticated user's JWT
+     * @return SensorDTO if found and authorized, otherwise 403 or 404
      */
-    @GetMapping("/{sensorUuid}")
-    public ResponseEntity<SensorDTO> getSensorByUuid(@PathVariable UUID sensorUuid) {
-        return ResponseEntity.ok(sensorService.getByUuid(sensorUuid));
+    @GetMapping("/serial/{serialNumber}")
+    public ResponseEntity<SensorDTO> getSensorBySerialForUser(
+            @PathVariable String serialNumber,
+            @AuthenticationPrincipal Jwt jwt
+    ) {
+        String userKeycloakId = jwt.getClaimAsString("sub");
+        SensorDTO sensor = sensorService.getSensorBySerialAndUser(serialNumber, userKeycloakId);
+        return ResponseEntity.ok(sensor);
     }
+
 
     //TODO: Assign API to admin only
     /**
@@ -93,6 +98,25 @@ public class SensorController {
         String message = sensorService.delete(sensorUuid);
         return ResponseEntity.ok(message);
     }
+
+
+    /**
+     * Retrieves all sensors assigned to a given farm,
+     * but only if the farm belongs to the authenticated user.
+     * Example:
+     * GET /sensors/farms/{farmUuid}
+     *
+     * @param farmUuid UUID of the farm whose sensors should be listed
+     * @param jwt the authenticated user's JWT
+     * @return list of SensorDTOs if user owns the farm, otherwise 403 FORBIDDEN
+     */
+    @GetMapping("/farms/{farmUuid}")
+    public ResponseEntity<List<SensorDTO>> getSensorsByFarmAndUser(@PathVariable UUID farmUuid, @AuthenticationPrincipal Jwt jwt) {
+        String userKeycloakId = jwt.getClaimAsString("sub");
+        List<SensorDTO> sensors = sensorService.getSensorsByFarmAndUser(farmUuid, userKeycloakId);
+        return ResponseEntity.ok(sensors);
+    }
+
 
     //TODO: adding a new /endpoint to delete the coupling/sync form farm to FarmSensor and from FarmSensor to Sensor
 }

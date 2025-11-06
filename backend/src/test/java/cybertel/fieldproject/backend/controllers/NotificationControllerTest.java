@@ -1,6 +1,7 @@
 package cybertel.fieldproject.backend.controllers;
 
 import cybertel.fieldproject.backend.DTOs.NotificationDTO;
+import cybertel.fieldproject.backend.config.SecurityTestConfig;
 import cybertel.fieldproject.backend.entities.NotificationSeverity;
 import cybertel.fieldproject.backend.services.NotificationService;
 import org.junit.jupiter.api.DisplayName;
@@ -8,8 +9,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDateTime;
@@ -26,7 +29,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Web layer tests for {@link NotificationController}.
  * Verifies endpoint behavior, response mapping, and security handling.
  */
-@WebMvcTest(NotificationController.class)
+@WebMvcTest(controllers = FarmController.class)
+@Import(SecurityTestConfig.class)
+@ActiveProfiles("test")
 @DisplayName("NotificationController – REST endpoints")
 class NotificationControllerTest {
 

@@ -3,6 +3,7 @@ package cybertel.fieldproject.backend.controllers;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import cybertel.fieldproject.backend.DTOs.FarmDTO;
 import cybertel.fieldproject.backend.TestFixtures;
+import cybertel.fieldproject.backend.config.SecurityTestConfig;
 import cybertel.fieldproject.backend.services.FarmService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -10,8 +11,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -28,6 +31,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(controllers = FarmController.class)
+@Import(SecurityTestConfig.class)
+@ActiveProfiles("test")
 @AutoConfigureMockMvc(addFilters = false)
 class FarmControllerTest {
 
