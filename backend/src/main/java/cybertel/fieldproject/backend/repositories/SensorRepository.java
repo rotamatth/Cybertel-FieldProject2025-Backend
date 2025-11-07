@@ -1,5 +1,7 @@
 package cybertel.fieldproject.backend.repositories;
 
+import cybertel.fieldproject.backend.DTOs.SensorDTO;
+import cybertel.fieldproject.backend.entities.Farm;
 import cybertel.fieldproject.backend.entities.Sensor;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -61,36 +63,28 @@ public interface SensorRepository extends JpaRepository<Sensor, UUID> {
     """)
     Optional<Sensor> findBySensorUuidAndUserId(UUID sensorUuid, String keycloakId);
 
-
-    /**
-     * Checks if a sensor with the given serial number exists and belongs to
-     * a farm owned by the specified Keycloak user.
-     *
-     * @param serialNumber the serial number of the sensor
-     * @param userKeycloakId the Keycloak ID of the authenticated user
-     * @return {@code true} if such a sensor exists and belongs to one of the user's farms, {@code false} otherwise
-     */
-    //boolean existsBySerialNumberAndFarmSensors_Farm_Owner_KeycloakId(String serialNumber, String userKeycloakId);
-
-    /**
-     * Retrieves all sensors linked to a specific farm, regardless of the user.
-     *
-     * @param farmUuid the UUID of the farm
-     * @return a {@link List} of {@link Sensor} entities associated with the specified farm
-     */
-    //List<Sensor> findAllByFarmSensors_Farm_Uuid(UUID farmUuid);
-
-    /**
-     * Checks if a farm identified by its UUID belongs to a specific Keycloak user.
-
-     * This method is typically used to verify ownership before performing
-     * sensor retrieval operations or updates.
-     *
-     * @param farmUuid the UUID of the farm
-     * @param userKeycloakId the Keycloak ID of the authenticated user
-     * @return {@code true} if the farm belongs to the user, {@code false} otherwise
-     */
-    //boolean existsByFarmSensors_Farm_UuidAndFarmSensors_Farm_Owner_KeycloakId(UUID farmUuid, String userKeycloakId);
-
-
+    @Query("""
+    SELECT new cybertel.fieldproject.backend.DTOs.SensorDTO(
+        s.sensorUuid,
+        s.serialNumber,
+        fs.sensorName,
+        (
+             SELECT MAX(n2.severity)
+             FROM Notification n2
+             WHERE n2.sensor = s
+        ),
+        s.model,
+        s.active,
+        s.latitude,
+        s.longitude,
+        s.createdAt
+    )
+    FROM Sensor s
+    JOIN FarmSensor fs ON fs.sensor.serialNumber = s.serialNumber
+    JOIN Farm f ON f.id = fs.farm.id
+    JOIN User u ON u.id = f.user.id
+    WHERE f.farmUuid = :farmUuid
+    AND u.keycloakId = :keycloakId
+    """)
+    Optional<List<SensorDTO>> findAllByFarmUuid(UUID farmUuid, String keycloakId);
 }

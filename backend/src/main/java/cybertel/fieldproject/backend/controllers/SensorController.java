@@ -1,6 +1,7 @@
 package cybertel.fieldproject.backend.controllers;
 
 import cybertel.fieldproject.backend.DTOs.SensorDTO;
+import cybertel.fieldproject.backend.entities.Sensor;
 import cybertel.fieldproject.backend.services.SensorService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -32,10 +33,10 @@ public class SensorController {
      * Retrieves the list of all sensors registered in the system.
      * @return a list of all sensor DTOs
      */
-    @GetMapping
-    public ResponseEntity<List<SensorDTO>> getAllSensors() {
-        return ResponseEntity.ok(sensorService.getAllSensors());
-    }
+//    @GetMapping
+//    public ResponseEntity<List<SensorDTO>> getAllSensors() {
+//        return ResponseEntity.ok(sensorService.getAllSensors());
+//    }
 
     /**
      * Retrieves a single sensor by its serial number.
@@ -65,8 +66,8 @@ public class SensorController {
      * @return created SensorDTO with generated UUID
      */
     @PostMapping
-    public ResponseEntity<SensorDTO> createSensor(@RequestBody SensorDTO dto, @AuthenticationPrincipal Jwt jwt) {
-        SensorDTO created = sensorService.create(dto);
+    public ResponseEntity<Sensor> createSensor(@RequestBody SensorDTO dto, @AuthenticationPrincipal Jwt jwt) {
+        Sensor created = sensorService.create(dto);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
@@ -83,7 +84,7 @@ public class SensorController {
      * @return Updated SensorDTO
      */
     @PutMapping("/{sensorUuid}")
-    public ResponseEntity<SensorDTO> updateSensor(@PathVariable UUID sensorUuid, @RequestBody SensorDTO dto) {
+    public ResponseEntity<Sensor> updateSensor(@PathVariable UUID sensorUuid, @RequestBody SensorDTO dto) {
         return ResponseEntity.ok(sensorService.update(sensorUuid, dto));
     }
 
@@ -110,12 +111,12 @@ public class SensorController {
      * @param jwt the authenticated user's JWT
      * @return list of SensorDTOs if user owns the farm, otherwise 403 FORBIDDEN
      */
-//    @GetMapping("/farms/{farmUuid}")
-//    public ResponseEntity<List<SensorDTO>> getSensorsByFarmAndUser(@PathVariable UUID farmUuid, @AuthenticationPrincipal Jwt jwt) {
-//        String userKeycloakId = jwt.getClaimAsString("sub");
-//        List<SensorDTO> sensors = sensorService.getSensorsByFarmAndUser(farmUuid, userKeycloakId);
-//        return ResponseEntity.ok(sensors);
-//    }
+    @GetMapping("/farms/{farmUuid}")
+    public ResponseEntity<List<SensorDTO>> getSensorsByFarmAndUser(@PathVariable UUID farmUuid, @AuthenticationPrincipal Jwt jwt) {
+        String userKeycloakId = jwt.getClaimAsString("sub");
+        List<SensorDTO> sensors = sensorService.getSensorsByFarmAndUser(farmUuid, userKeycloakId);
+        return ResponseEntity.ok(sensors);
+    }
 
 
     //TODO: adding a new /endpoint to delete the coupling/sync form farm to FarmSensor and from FarmSensor to Sensor

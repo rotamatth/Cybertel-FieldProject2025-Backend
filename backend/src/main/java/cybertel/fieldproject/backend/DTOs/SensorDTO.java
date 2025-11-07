@@ -1,5 +1,6 @@
 package cybertel.fieldproject.backend.DTOs;
 
+import cybertel.fieldproject.backend.entities.NotificationSeverity;
 import cybertel.fieldproject.backend.entities.Sensor;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -12,6 +13,8 @@ import java.util.UUID;
 public record SensorDTO(
         UUID sensorUuid,
         String serialNumber,
+        String name,
+        NotificationSeverity severity,
         String model,
         boolean active,
         BigDecimal latitude,
@@ -22,11 +25,13 @@ public record SensorDTO(
      * @param s Sensor entity
      * @return SensorDTO
      * */
-    public static SensorDTO fromEntity(Sensor s) {
+    public static SensorDTO fromEntity(Sensor s, String sensorName, NotificationSeverity severity) {
         if (s == null) return null;
         return new SensorDTO(
                 s.getSensorUuid(),
                 s.getSerialNumber(),
+                sensorName,
+                severity,
                 s.getModel(),
                 s.isActive(),
                 s.getLatitude(),
