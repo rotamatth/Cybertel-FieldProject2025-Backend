@@ -93,7 +93,7 @@ public class MeasureService {
      */
     public List<MeasureDTO> getLatestMeasurements(String serialNumber, String keycloakUserId) {
 
-        sensorRepository.findBySensorUuidAndUserId(UUID.fromString(serialNumber), keycloakUserId)
+        sensorRepository.findBySensorSerialAndUserId(serialNumber, keycloakUserId)
                 .orElseThrow(() -> new IllegalArgumentException("Sensor not found: " + serialNumber));
 
         return measureRepository
@@ -115,7 +115,7 @@ public class MeasureService {
      */
     public List<MeasureDTO> getAllMeasurements(String serialNumber, String keycloakUserId) {
 
-        sensorRepository.findBySensorUuidAndUserId(UUID.fromString(serialNumber), keycloakUserId)
+        sensorRepository.findBySensorSerialAndUserId(serialNumber, keycloakUserId)
                 .orElseThrow(() -> new IllegalArgumentException("Sensor not found: " + serialNumber));
 
         return measureRepository

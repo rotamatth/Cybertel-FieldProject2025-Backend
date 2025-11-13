@@ -48,7 +48,7 @@ public interface SensorRepository extends JpaRepository<Sensor, UUID> {
 
     /**
      * Check that the userid and the sensor uuid match to the authenticated user.
-     * @param sensorUuid UUID of the sensor
+     * @param sensorSerial Serial number of the sensor
      * @param keycloakId Keycloak ID of the user
      * @return Optional containing the found Sensor or empty if not found
      * */
@@ -58,10 +58,10 @@ public interface SensorRepository extends JpaRepository<Sensor, UUID> {
     JOIN FarmSensor fs ON fs.sensor.serialNumber = s.serialNumber
     JOIN Farm f ON f.id = fs.farm.id
     JOIN User u ON u.id = f.user.id
-    WHERE s.sensorUuid = :sensorUuid
+    WHERE s.serialNumber = :sensorSerial
       AND u.keycloakId = :keycloakId
     """)
-    Optional<Sensor> findBySensorUuidAndUserId(UUID sensorUuid, String keycloakId);
+    Optional<Sensor> findBySensorSerialAndUserId(String sensorSerial, String keycloakId);
 
     @Query("""
     SELECT new cybertel.fieldproject.backend.DTOs.SensorDTO(
