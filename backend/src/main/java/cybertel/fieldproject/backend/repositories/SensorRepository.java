@@ -120,27 +120,21 @@ public interface SensorRepository extends JpaRepository<Sensor, UUID> {
      */
     @Query("""
         SELECT new cybertel.fieldproject.backend.DTOs.PinPointDTO(
-            (
-                SELECT MAX(n2.severity)
-                FROM Notification n2
-                WHERE n2.sensor = s
-            ),
+            MAX(n.severity),
             s.serialNumber,
             fs.sensorName,
             s.latitude,
             s.longitude,
-            (
-                SELECT MAX(m.recordedAt)
-                FROM Measure m
-                WHERE m.sensor = s
-            )
+            MAX(m.recordedAt)
         )
         FROM Sensor s
         JOIN FarmSensor fs ON fs.sensor.serialNumber = s.serialNumber
         JOIN Farm f ON f.id = fs.farm.id
         JOIN User u ON u.id = f.user.id
-        WHERE f.farmUuid = :farmUuid
-        AND u.keycloakId = :keycloakId
+        LEFT JOIN Notification n ON n.sensor = s
+        LEFT JOIN Measure m ON m.sensor = s
+        WHERE u.keycloakId = :keycloakId
+        GROUP BY s.serialNumber, fs.sensorName, s.latitude, s.longitude
         """)
     Optional<List<PinPointDTO>> findAllByUserId(String keycloakId);
 }
