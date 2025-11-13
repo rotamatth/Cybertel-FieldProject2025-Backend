@@ -17,7 +17,6 @@ import java.util.UUID;
 
 /**
  * Service class handling the coupling between farms and sensors.
- *
  * Enforces ownership and data integrity:
  * - A farm must belong to the authenticated user
  * - A sensor can be assigned to at most one farm at a time

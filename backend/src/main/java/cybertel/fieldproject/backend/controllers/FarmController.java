@@ -14,7 +14,7 @@ import java.util.UUID;
 /**
  * REST controller for managing Farm resources.
  * Handles CRUD operations for farms owned by the authenticated user.
- *
+
  * Routes:
  *   GET    /users/farms
  *   GET    /users/farms/{farmUuid}

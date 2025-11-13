@@ -1,5 +1,6 @@
 package cybertel.fieldproject.backend.services;
 
+import cybertel.fieldproject.backend.DTOs.PinPointDTO;
 import cybertel.fieldproject.backend.DTOs.SensorDTO;
 import cybertel.fieldproject.backend.entities.Sensor;
 import cybertel.fieldproject.backend.repositories.FarmSensorRepository;
@@ -29,31 +30,6 @@ public class SensorService {
         this.sensorRepository = sensorRepository;
         this.farmSensorRepository = farmSensorRepository;
     }
-
-    //TODO: Assign API to admin only (for development purposes only)
-    /**
-     * Retrieves all sensors currently registered in the system.
-     * @return List of all Sensor DTOs
-     */
-//    public List<SensorDTO> getAllSensors() {
-//        return sensorRepository.findAll()
-//                .stream()
-//                .map(SensorDTO::fromEntity)
-//                .collect(Collectors.toList());
-//    }
-
-    /**
-     * Retrieves a sensor by its unique UUID identifier.
-     * @param sensorUuid UUID of the sensor to retrieve
-     * @return SensorDTO if found
-     * @throws ResponseStatusException if no sensor with the given UUID exists
-     */
-//    public SensorDTO getByUuid(UUID sensorUuid) {
-//        Sensor sensor = sensorRepository.findBySensorUuid(sensorUuid)
-//                .orElseThrow(() -> new ResponseStatusException(
-//                        HttpStatus.NOT_FOUND, "Sensor not found: " + sensorUuid));
-//        return SensorDTO.fromEntity(sensor);
-//    }
 
     /**
      * Creates a new sensor and stores it in the database.
@@ -125,6 +101,22 @@ public class SensorService {
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NO_CONTENT,
                         "There are no sensors connected to this farm"
+                ));
+    }
+
+
+    /**
+     * Returns all sensors belonging to the user identified by the given Keycloak ID.
+     * Wraps the repository call and throws NO_CONTENT if no sensors are found.
+     *
+     * @param userKeycloakId the Keycloak subject of the authenticated user
+     * @return list of PinPointDTOs for all sensors owned by the user
+     */
+    public List<PinPointDTO> getSensorsByUser(String userKeycloakId) {
+        return sensorRepository.findAllByUserId(userKeycloakId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NO_CONTENT,
+                        "There are no sensors for the user"
                 ));
     }
 }

@@ -12,7 +12,7 @@ import java.util.UUID;
 
 /**
  * REST controller managing the link between farms and sensors.
- *
+
  * All endpoints are nested under the farm resource, and ownership
  * is validated through the authenticated user's JWT (Keycloak subject).
  * Endpoints:

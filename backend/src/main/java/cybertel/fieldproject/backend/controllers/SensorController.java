@@ -1,5 +1,6 @@
 package cybertel.fieldproject.backend.controllers;
 
+import cybertel.fieldproject.backend.DTOs.PinPointDTO;
 import cybertel.fieldproject.backend.DTOs.SensorDTO;
 import cybertel.fieldproject.backend.entities.Sensor;
 import cybertel.fieldproject.backend.services.SensorService;
@@ -27,37 +28,6 @@ public class SensorController {
     public SensorController(SensorService sensorService) {
         this.sensorService = sensorService;
     }
-
-    //TODO: DELETE: usage only for development purposes
-    /**
-     * Retrieves the list of all sensors registered in the system.
-     * @return a list of all sensor DTOs
-     */
-//    @GetMapping
-//    public ResponseEntity<List<SensorDTO>> getAllSensors() {
-//        return ResponseEntity.ok(sensorService.getAllSensors());
-//    }
-
-    /**
-     * Retrieves a single sensor by its serial number.
-     * Ensures that the sensor belongs to a farm owned by the authenticated user.
-     * Example:
-     * GET /sensors/serial/{serialNumber}
-     *
-     * @param serialNumber serial number of the sensor
-     * @param jwt          the authenticated user's JWT
-     * @return SensorDTO if found and authorized, otherwise 403 or 404
-     */
-//    @GetMapping("/serial/{serialNumber}")
-//    public ResponseEntity<SensorDTO> getSensorBySerialForUser(
-//            @PathVariable String serialNumber,
-//            @AuthenticationPrincipal Jwt jwt
-//    ) {
-//        String userKeycloakId = jwt.getClaimAsString("sub");
-//        SensorDTO sensor = sensorService.getSensorBySerialAndUser(serialNumber, userKeycloakId);
-//        return ResponseEntity.ok(sensor);
-//    }
-
 
     //TODO: Assign API to admin only
     /**
@@ -115,6 +85,24 @@ public class SensorController {
     public ResponseEntity<List<SensorDTO>> getSensorsByFarmAndUser(@PathVariable UUID farmUuid, @AuthenticationPrincipal Jwt jwt) {
         String userKeycloakId = jwt.getClaimAsString("sub");
         List<SensorDTO> sensors = sensorService.getSensorsByFarmAndUser(farmUuid, userKeycloakId);
+        return ResponseEntity.ok(sensors);
+    }
+
+
+    /**
+     * Retrieves all sensors belonging to the authenticated user,
+     * regardless of the farm they are assigned to.
+
+     * This endpoint is mainly used for displaying sensors on a map
+     * with their respective geolocations.
+     *
+     * @param jwt the authenticated user's JWT token
+     * @return list of SensorDTOs representing all sensors owned by the user
+     */
+    @GetMapping("/me")
+    public ResponseEntity<List<PinPointDTO>> getSensorsForAuthenticatedUser(@AuthenticationPrincipal Jwt jwt) {
+        String userKeycloakId = jwt.getClaimAsString("sub");
+        List<PinPointDTO> sensors = sensorService.getSensorsByUser(userKeycloakId);
         return ResponseEntity.ok(sensors);
     }
 
