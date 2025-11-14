@@ -56,8 +56,8 @@ public record FarmDTO(
      * */
     public static void applyToEntity(Farm target, FarmDTO dto) {
         if (target == null || dto == null) return;
-        target.setFarmName(dto.farmName());   // <- match entity setter
-        target.setLatitude(dto.latitude());
-        target.setLongitude(dto.longitude());
+        target.setFarmName(dto.farmName() == null || dto.farmName().isEmpty()? target.getFarmName(): dto.farmName());
+        target.setLatitude(dto.latitude() == null? target.getLatitude(): dto.latitude());
+        target.setLongitude(dto.longitude() == null? target.getLongitude(): dto.longitude());
     }
 }
