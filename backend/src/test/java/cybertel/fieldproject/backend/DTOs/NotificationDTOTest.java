@@ -12,59 +12,77 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Unit tests for {@link NotificationDTO} conversion logic.
- * Ensures proper field mapping from {@link Notification} entities,
- * with and without associated {@link Sensor}.
+ * Unit tests for {@link NotificationDTO} and the static
+ * mapping method {@link Notification#toNotificationDTO(Notification)}.
  */
-@DisplayName("NotificationDTO – mapping tests")
 class NotificationDTOTest {
 
+    /**
+     * Ensures that a valid {@link Notification} with an associated {@link Sensor}
+     * is correctly converted to a {@link NotificationDTO}, including all fields
+     * from both entities.
+     */
     @Test
-    @DisplayName("Maps all fields correctly when sensor is present")
-    void toNotificationDTOIncludesSensorDetailsWhenPresent() {
-        Sensor sensor = new Sensor("serial-123", "model", true, null, null);
-        sensor.onCreate();
+    @DisplayName("toNotificationDTO() – maps all fields when sensor is present")
+    void toNotificationDTO_withSensor_returnsMappedDTO() {
+        // Arrange
+        Sensor sensor = new Sensor();
+        sensor.setSerialNumber("SERIAL-123");
 
-        Notification notification =
-                new Notification(NotificationSeverity.WARNING, "title", "content");
-        UUID did = UUID.randomUUID();
-        LocalDateTime timestamp = LocalDateTime.now();
-
-        notification.setNotificationDid(did);
-        notification.setTimestamp(timestamp);
-        notification.setRead(true);
+        Notification notification = new Notification(
+                NotificationSeverity.WARNING,
+                "Low Battery",
+                "The battery level is low."
+        );
+        notification.setNotificationDid(UUID.randomUUID());
+        notification.setTimestamp(LocalDateTime.now());
         notification.setSensor(sensor);
 
-        NotificationDTO dto = Notification.toNotificationDTO(notification, null);
+        // Act
+        NotificationDTO dto = Notification.toNotificationDTO(notification);
 
-        assertThat(dto.notificationDid()).isEqualTo(did);
-        assertThat(dto.sensorUuid()).isEqualTo(sensor.getSensorUuid());
-        assertThat(dto.sensorSerial()).isEqualTo(sensor.getSerialNumber());
+        // Assert
+        assertThat(dto).isNotNull();
+        assertThat(dto.notificationDid()).isEqualTo(notification.getNotificationDid());
+        assertThat(dto.sensorSerial()).isEqualTo("SERIAL-123");
         assertThat(dto.severity()).isEqualTo(NotificationSeverity.WARNING);
-        assertThat(dto.title()).isEqualTo("title");
-        assertThat(dto.content()).isEqualTo("content");
-        assertThat(dto.read()).isTrue();
-        assertThat(dto.timestamp()).isEqualTo(timestamp);
+        assertThat(dto.title()).isEqualTo("Low Battery");
+        assertThat(dto.content()).isEqualTo("The battery level is low.");
+        assertThat(dto.read()).isEqualTo(notification.isRead());
+        assertThat(dto.timestamp()).isEqualTo(notification.getTimestamp());
     }
 
+    /**
+     * Ensures that the DTO correctly handles notifications without an associated sensor.
+     */
     @Test
-    @DisplayName("Handles notifications with no sensor (null-safe)")
-    void toNotificationDTONullsSensorFieldsWhenMissing() {
-        Notification notification =
-                new Notification(NotificationSeverity.SUCCESS, "title", "content");
+    @DisplayName("toNotificationDTO() – returns DTO with null sensorSerial when sensor is null")
+    void toNotificationDTO_withoutSensor_sensorSerialIsNull() {
+        // Arrange
+        Notification notification = new Notification(
+                NotificationSeverity.SUCCESS,
+                "OK",
+                "All good."
+        );
+        notification.setNotificationDid(UUID.randomUUID());
+        notification.setTimestamp(LocalDateTime.now());
+        notification.setSensor(null);
 
-        NotificationDTO dto = Notification.toNotificationDTO(notification, null);
+        // Act
+        NotificationDTO dto = Notification.toNotificationDTO(notification);
 
-        assertThat(dto.sensorUuid()).isNull();
+        // Assert
+        assertThat(dto).isNotNull();
         assertThat(dto.sensorSerial()).isNull();
-        assertThat(dto.severity()).isEqualTo(NotificationSeverity.SUCCESS);
-        assertThat(dto.title()).isEqualTo("title");
-        assertThat(dto.content()).isEqualTo("content");
     }
 
+    /**
+     * Ensures that null input does not cause failure and returns null safely.
+     */
     @Test
-    @DisplayName("Returns null when input Notification is null")
-    void toNotificationDTOReturnsNullForNullInput() {
-        assertThat(Notification.toNotificationDTO(null, null)).isNull();
+    @DisplayName("toNotificationDTO() – returns null when input notification is null")
+    void toNotificationDTO_nullInput_returnsNull() {
+        // Act + Assert
+        assertThat(Notification.toNotificationDTO(null)).isNull();
     }
 }

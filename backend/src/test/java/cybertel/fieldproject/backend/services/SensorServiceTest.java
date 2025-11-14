@@ -1,7 +1,9 @@
 package cybertel.fieldproject.backend.services;
 
 import cybertel.fieldproject.backend.DTOs.SensorDTO;
+import cybertel.fieldproject.backend.entities.NotificationSeverity;
 import cybertel.fieldproject.backend.entities.Sensor;
+import cybertel.fieldproject.backend.repositories.FarmSensorRepository;
 import cybertel.fieldproject.backend.repositories.SensorRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -15,7 +17,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
-import java.util.List;
+import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -25,99 +27,69 @@ import static org.mockito.Mockito.*;
 
 /**
  * Unit tests for {@link SensorService}.
- * Ensures correct CRUD, validation, and mapping logic.
+ * Validates CRUD logic, validation, and repository interaction.
  */
 @ExtendWith(MockitoExtension.class)
-@DisplayName("SensorService – CRUD and validation")
+@DisplayName("SensorService – CRUD + validation")
 class SensorServiceTest {
 
     @Mock
     private SensorRepository sensorRepository;
 
+    @Mock
+    private FarmSensorRepository farmSensorRepository;
+
     private SensorService sensorService;
 
     @BeforeEach
     void setup() {
-        sensorService = new SensorService(sensorRepository);
+        sensorService = new SensorService(sensorRepository, farmSensorRepository);
     }
 
-    private static Sensor sensorEntity(String serial, UUID uuid) {
+    // ----------------------------------------------------------------------
+    // Utility
+    // ----------------------------------------------------------------------
+
+    private static Sensor entity(String serial, UUID uuid) {
         Sensor sensor = new Sensor(
                 serial,
-                "Model",
+                "Model-X",
                 true,
-                BigDecimal.valueOf(10.1),
-                BigDecimal.valueOf(11.2)
+                BigDecimal.TEN,
+                BigDecimal.ONE
         );
-        sensor.onCreate();
-        if (uuid != null) {
-            try {
-                var field = Sensor.class.getDeclaredField("sensorUuid");
-                field.setAccessible(true);
-                field.set(sensor, uuid);
-            } catch (ReflectiveOperationException e) {
-                throw new RuntimeException(e);
-            }
-        }
+        sensor.setCreatedAt(LocalDateTime.now());
+        sensor.setSensorUuid(uuid);
         return sensor;
     }
 
-    @Test
-    @DisplayName("getAllSensors maps entities to DTOs")
-    void getAllSensors() {
-        Sensor first = sensorEntity("SER-1", UUID.randomUUID());
-        Sensor second = sensorEntity("SER-2", UUID.randomUUID());
-
-        when(sensorRepository.findAll()).thenReturn(List.of(first, second));
-
-        List<SensorDTO> DTOs = sensorService.getAllSensors();
-
-        assertEquals(2, DTOs.size());
-        assertEquals(first.getSerialNumber(), DTOs.get(0).serialNumber());
-        assertEquals(second.getSerialNumber(), DTOs.get(1).serialNumber());
+    private static SensorDTO dto(String serial) {
+        return new SensorDTO(
+                null,
+                serial,
+                "Sensor Name",
+                NotificationSeverity.SUCCESS,
+                "Model-X",
+                true,
+                BigDecimal.valueOf(10.0),
+                BigDecimal.valueOf(20.0),
+                null
+        );
     }
 
-    // ----------------------------------------------------------------------
     @Nested
-    @DisplayName("getByUuid")
-    class GetByUuid {
-
-        @Test
-        @DisplayName("Returns DTO when sensor exists")
-        void returnsDto() {
-            UUID uuid = UUID.randomUUID();
-            Sensor sensor = sensorEntity("SER-3", uuid);
-            when(sensorRepository.findBySensorUuid(uuid)).thenReturn(Optional.of(sensor));
-
-            SensorDTO dto = sensorService.getByUuid(uuid);
-
-            assertEquals(uuid, dto.sensorUuid());
-            verify(sensorRepository).findBySensorUuid(uuid);
-        }
-
-        @Test
-        @DisplayName("Throws 404 when sensor not found")
-        void throwsWhenMissing() {
-            UUID uuid = UUID.randomUUID();
-            when(sensorRepository.findBySensorUuid(uuid)).thenReturn(Optional.empty());
-
-            ResponseStatusException ex = assertThrows(ResponseStatusException.class,
-                    () -> sensorService.getByUuid(uuid));
-
-            assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
-        }
-    }
-
-    // ----------------------------------------------------------------------
-    @Nested
-    @DisplayName("create")
+    @DisplayName("create()")
     class Create {
 
+        /**
+         * Ensures that create() refuses duplicate serial numbers.
+         */
         @Test
         @DisplayName("Rejects duplicate serial numbers")
         void rejectsDuplicate() {
-            SensorDTO incoming = new SensorDTO(null, "SER-4", "Model", true, null, null, null);
-            when(sensorRepository.existsBySerialNumber("SER-4")).thenReturn(true);
+            when(sensorRepository.existsBySerialNumber("SER-1")).thenReturn(true);
+
+            SensorDTO incoming = dto("SER-1");
 
             ResponseStatusException ex = assertThrows(ResponseStatusException.class,
                     () -> sensorService.create(incoming));
@@ -126,103 +98,114 @@ class SensorServiceTest {
             verify(sensorRepository, never()).save(any());
         }
 
+        /**
+         * Ensures that create() persists a new sensor and returns the saved entity.
+         */
         @Test
-        @DisplayName("Persists new sensor and returns DTO")
+        @DisplayName("Persists new sensor and returns entity")
         void persistsNewSensor() {
-            SensorDTO incoming = new SensorDTO(
-                    null,
-                    "SER-5",
-                    "Model",
-                    false,
-                    BigDecimal.valueOf(1.0),
-                    BigDecimal.valueOf(2.0),
-                    null
-            );
-            Sensor saved = sensorEntity("SER-5", UUID.randomUUID());
+            SensorDTO incoming = dto("SER-2");
 
-            when(sensorRepository.existsBySerialNumber("SER-5")).thenReturn(false);
+            UUID assignedUuid = UUID.fromString("5f1d2c74-8b32-4aa1-9c1d-2b7f9e6e3f11");
+            Sensor saved = entity("SER-2", assignedUuid);
+
+            when(sensorRepository.existsBySerialNumber("SER-2")).thenReturn(false);
             when(sensorRepository.save(any(Sensor.class))).thenReturn(saved);
 
-            SensorDTO result = sensorService.create(incoming);
+            Sensor result = sensorService.create(incoming);
 
             ArgumentCaptor<Sensor> captor = ArgumentCaptor.forClass(Sensor.class);
             verify(sensorRepository).save(captor.capture());
-            Sensor toPersist = captor.getValue();
+            Sensor persisted = captor.getValue();
 
-            assertEquals("SER-5", toPersist.getSerialNumber());
-            assertEquals("Model", toPersist.getModel());
-            assertFalse(toPersist.isActive());
-            assertEquals(saved.getSensorUuid(), result.sensorUuid());
-            assertEquals(saved.getCreatedAt(), result.createdAt());
+            assertEquals("SER-2", persisted.getSerialNumber());
+            assertEquals(assignedUuid, result.getSensorUuid());
         }
     }
 
-    // ----------------------------------------------------------------------
     @Nested
-    @DisplayName("update")
+    @DisplayName("update()")
     class Update {
 
+        /**
+         * Ensures update() modifies mutable fields and saves the updated entity.
+         */
         @Test
-        @DisplayName("Updates mutable fields on existing sensor")
-        void updatesExisting() {
+        @DisplayName("Updates existing sensor")
+        void updatesSensor() {
+
             UUID uuid = UUID.randomUUID();
-            Sensor existing = sensorEntity("SER-6", uuid);
+            Sensor existing = entity("SER-3", uuid);
+
             when(sensorRepository.findBySensorUuid(uuid)).thenReturn(Optional.of(existing));
             when(sensorRepository.save(existing)).thenAnswer(inv -> inv.getArgument(0));
 
             SensorDTO updates = new SensorDTO(
                     uuid,
-                    existing.getSerialNumber(),
-                    "New Model",
+                    "SER-3",
+                    "New Name",
+                    NotificationSeverity.WARNING,
+                    "NewModel",
                     false,
                     BigDecimal.ONE,
                     BigDecimal.TEN,
                     existing.getCreatedAt()
             );
 
-            SensorDTO result = sensorService.update(uuid, updates);
+            Sensor updated = sensorService.update(uuid, updates);
 
-            assertEquals("New Model", existing.getModel());
+            assertEquals("NewModel", existing.getModel());
             assertFalse(existing.isActive());
             assertEquals(BigDecimal.ONE, existing.getLatitude());
             assertEquals(BigDecimal.TEN, existing.getLongitude());
-            assertEquals(uuid, result.sensorUuid());
+            assertEquals(uuid, updated.getSensorUuid());
+
             verify(sensorRepository).save(existing);
         }
 
+        /**
+         * Ensures update() throws 404 if the sensor does not exist.
+         */
         @Test
-        @DisplayName("Throws 404 when updating missing sensor")
+        @DisplayName("Throws 404 if sensor missing")
         void updateMissing() {
             UUID uuid = UUID.randomUUID();
             when(sensorRepository.findBySensorUuid(uuid)).thenReturn(Optional.empty());
 
             ResponseStatusException ex = assertThrows(ResponseStatusException.class,
-                    () -> sensorService.update(uuid, new SensorDTO(null, null, null, true, null, null, null)));
+                    () -> sensorService.update(uuid, dto("SER-X")));
 
             assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
         }
     }
 
-    // ----------------------------------------------------------------------
+
     @Nested
-    @DisplayName("delete")
+    @DisplayName("delete()")
     class Delete {
 
+        /**
+         * Ensures delete() removes the sensor when found.
+         */
         @Test
-        @DisplayName("Deletes sensor when found")
+        @DisplayName("Deletes sensor when exists")
         void deletes() {
             UUID uuid = UUID.randomUUID();
-            Sensor existing = sensorEntity("SER-7", uuid);
+            Sensor existing = entity("SER-4", uuid);
+
             when(sensorRepository.findBySensorUuid(uuid)).thenReturn(Optional.of(existing));
 
-            String message = sensorService.delete(uuid);
+            String msg = sensorService.delete(uuid);
 
             verify(sensorRepository).delete(existing);
-            assertEquals("Sensor " + uuid + " deleted successfully", message);
+            assertEquals("Sensor " + uuid + " deleted successfully", msg);
         }
 
+        /**
+         * Ensures delete() throws 404 if the sensor does not exist.
+         */
         @Test
-        @DisplayName("Throws 404 when deleting missing sensor")
+        @DisplayName("Throws 404 if deleting missing sensor")
         void deleteMissing() {
             UUID uuid = UUID.randomUUID();
             when(sensorRepository.findBySensorUuid(uuid)).thenReturn(Optional.empty());

@@ -197,4 +197,17 @@ public class Sensor {
         this.createdAt = createdAt;
     }
 
+    /**
+     * Sets the sensor serial number.
+     * @param serialNumber the new serial number
+     */
+    public void setSerialNumber(String serialNumber) {this.serialNumber = serialNumber;}
+
+
+    /**
+     * set sensor Uuid
+     * @param sensorUuid the new sensor UUID
+     * */
+    public void setSensorUuid(UUID sensorUuid) {this.sensorUuid = sensorUuid;}
+
 }

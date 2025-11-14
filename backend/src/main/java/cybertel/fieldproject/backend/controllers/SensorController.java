@@ -66,8 +66,8 @@ public class SensorController {
      */
     @DeleteMapping("/{sensorUuid}")
     public ResponseEntity<String> deleteSensor(@PathVariable UUID sensorUuid) {
-        String message = sensorService.delete(sensorUuid);
-        return ResponseEntity.ok(message);
+        sensorService.delete(sensorUuid);
+        return ResponseEntity.noContent().build();
     }
 
 
