@@ -4,6 +4,7 @@ import cybertel.fieldproject.backend.entities.NotificationSeverity;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 
 /**
@@ -16,13 +17,21 @@ import java.time.LocalDateTime;
  * @param latitude sensor latitude
  * @param longitude sensor longitude
  * @param lastUpdate timestamp of the latest measurement
+ * @param farmUuid UUID of the farm the sensor is assigned to
+ * @param farmLatitude latitude coordinate of the farm
+ * @param farmLongitude longitude coordinate of the farm
+ * @param farmName name of the farm
  */
 public record PinPointDTO(
         NotificationSeverity severity,
-        String sensorId, //sensorId is the serialNUmber of the sensor
+        String sensorId,
         String sensorName,
         BigDecimal latitude,
         BigDecimal longitude,
-        LocalDateTime lastUpdate //last measurement received
+        LocalDateTime lastUpdate,
+        UUID farmUuid,
+        BigDecimal farmLatitude,
+        BigDecimal farmLongitude,
+        String farmName
 ) {
 }

@@ -2,6 +2,7 @@ package cybertel.fieldproject.backend.entities;
 
 import jakarta.persistence.*;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -95,8 +96,53 @@ public class Farm {
         this.farmUuid = UUID.randomUUID();
     }
 
-    //TODO: add @PrePersist
-    //@PrePersist
+    /**
+     * Ensures UUID and creation timestamp are populated before insertion.
+     * This method runs automatically when the entity is persisted.
+     */
+    @PrePersist
+    protected void onCreate() {
+        if (this.farmUuid == null) {
+            this.farmUuid = UUID.randomUUID();
+        }
+        if (this.createdAt == null) {
+            this.createdAt = LocalDateTime.now();
+        }
+    }
+
+    /**
+     * Recomputes the farm’s latitude and longitude as the average of all
+     * assigned sensors coordinates.
+
+     * - If no sensors are assigned, the farm’s coordinates remain unchanged.
+     * - If exactly one sensor is assigned, the farm takes its coordinates.
+     * - If multiple sensors exist, the centroid (average lat/lon) is used.
+     */
+    public void recomputeCoordinatesFromSensors() {
+        if (farmSensors.isEmpty()) {
+            return;
+        }
+        BigDecimal sumLat = BigDecimal.ZERO;
+        BigDecimal sumLon = BigDecimal.ZERO;
+
+        int count = 0;
+
+        for (FarmSensor fs : farmSensors) {
+            Sensor sensor = fs.getSensor();
+
+            if (sensor == null || sensor.getLatitude() == null || sensor.getLongitude() == null) {
+                continue; //skip invalid sensor
+            }
+            sumLat = sumLat.add(sensor.getLatitude());
+            sumLon = sumLon.add(sensor.getLongitude());
+            count++;
+        }
+        if (count == 0) return;
+
+        this.latitude = sumLat.divide(BigDecimal.valueOf(count), 7, RoundingMode.HALF_UP);
+        this.longitude = sumLon.divide(BigDecimal.valueOf(count), 7, RoundingMode.HALF_UP);
+    }
+
 
     // -------------------------------------------------------------------------
     // Getters (used for serialization and JPA operations)
