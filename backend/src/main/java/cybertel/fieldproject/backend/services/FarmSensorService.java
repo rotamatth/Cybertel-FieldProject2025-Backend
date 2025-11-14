@@ -36,17 +36,16 @@ public class FarmSensorService {
     }
 
     /**
-     * Assigns an existing sensor (by serial number) to the given farm (by UUID).
-     * The farm must belong to the authenticated user.
+     * Assigns a sensor to a farm and updates the farm's coordinates based on
+     * all assigned sensors.
      *
-     * @param keycloakUserId Keycloak subject ID (from JWT)
-     * @param farmUuid UUID of the farm
+     * @param keycloakUserId the authenticated user's Keycloak subject ID
+     * @param farmUuid the UUID of the target farm
      * @param body DTO containing the sensor serial number and optional name
-     * @return success message with succeeded assignment otherwise an error message
-     * @throws ResponseStatusException if the farm or the sensor not being found, or if already assigned
+     * @return a success message confirming the assignment
+     * @throws ResponseStatusException if the farm or sensor is not found,
+     *         not owned by the user, or the sensor is already assigned
      */
-
-    //TODO: add and update the avarage of the farm pinpoint
     public String assignSensorToFarm(String keycloakUserId, UUID farmUuid, FarmSensorDTO body) {
         Farm farm = farmRepository.findByFarmUuidAndUser_KeycloakId(farmUuid, keycloakUserId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
@@ -63,8 +62,14 @@ public class FarmSensorService {
 
         FarmSensor farmSensor = new FarmSensor(farm, sensor, body.sensorName());
         farmSensorRepository.save(farmSensor);
+
+        farm.recomputeCoordinatesFromSensors();
+        farmRepository.save(farm);
+
         return "Sensor '" + body.serialNumber() + "' assigned successfully to farm " + farmUuid;
     }
+
+
 
     /**
      * Retrieves all sensors assigned to a given farm owned by the current user.
@@ -86,26 +91,33 @@ public class FarmSensorService {
     }
 
     /**
-     * Removes a sensor assignment from a farm.
-     * Ownership is validated based on the farm linked to the assignment.
+     * Removes a sensor assignment from a farm and updates the farm's coordinates
+     * based on the remaining sensors.
      *
-     * @param keycloakUserId Keycloak subject ID (from JWT)
-     * @param farmSensorUuid UUID of the assignment
-     * @return success message
-     * @throws ResponseStatusException if not found or unauthorized
+     * @param keycloakUserId the authenticated user's Keycloak subject ID
+     * @param farmSensorUuid the UUID of the sensor assignment to remove
+     * @return a success message confirming the removal
+     * @throws ResponseStatusException if the assignment does not exist
+     * or does not belong to the authenticated user
      */
     public String unassignSensor(String keycloakUserId, UUID farmSensorUuid) {
         FarmSensor assignment = farmSensorRepository.findByFarmSensorUuid(farmSensorUuid)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Assignment not found"));
 
-        // Verify farm ownership
         farmRepository.findByFarmUuidAndUser_KeycloakId(
                         assignment.getFarm().getFarmUuid(), keycloakUserId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,
                         "Assignment does not belong to current user"));
 
+        Farm farm = assignment.getFarm();
+
         farmSensorRepository.delete(assignment);
+
+        farm.recomputeCoordinatesFromSensors();
+        farmRepository.save(farm);
+
         return "Sensor unassigned successfully (assignment: " + farmSensorUuid + ")";
     }
+
 }
