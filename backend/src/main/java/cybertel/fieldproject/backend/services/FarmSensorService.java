@@ -45,6 +45,8 @@ public class FarmSensorService {
      * @return success message with succeeded assignment otherwise an error message
      * @throws ResponseStatusException if the farm or the sensor not being found, or if already assigned
      */
+
+    //TODO: add and update the avarage of the farm pinpoint
     public String assignSensorToFarm(String keycloakUserId, UUID farmUuid, FarmSensorDTO body) {
         Farm farm = farmRepository.findByFarmUuidAndUser_KeycloakId(farmUuid, keycloakUserId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,

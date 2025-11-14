@@ -100,33 +100,28 @@ public interface SensorRepository extends JpaRepository<Sensor, UUID> {
 
 
     /**
-     * Retrieves all sensors that belong to farms owned by the specified user and
-     * returns them as PinPointDTO projections.
+     * Retrieves all sensors linked to farms owned by the authenticated user
+     * and returns them as PinPointDTO objects.
 
-     * This query performs the following operations:
-     * - Joins Sensor, FarmSensor, and Farm to determine which sensors are associated
-     *   with farms owned by the given user.
-     * - Computes the highest notification severity per sensor using a subquery on Notification.
-     * - Extracts the last measurement timestamp for each sensor using a subquery on Measure.
-     * - Includes additional sensor metadata such as serial number, assigned display name,
-     *   and geographic coordinates.
-
-     * The resulting PinPointDTO objects are used for visualizing sensors on a map,
-     * displaying severity levels, names, and latest measurement times.
+     * The resulting PinPointDTOs are used to display sensor positions, statuses,
+     * and associated farm information on the map.
      *
-     * @param keycloakId the Keycloak subject identifier of the user who owns the farms
-     * @return an Optional containing a list of PinPointDTO objects representing all sensors
-     *         associated with the user's farms
+     * @param keycloakId the Keycloak ID of the user whose sensors should be retrieved
+     * @return an Optional containing a list of PinPointDTOs for all sensors owned by the user
      */
     @Query("""
-        SELECT new cybertel.fieldproject.backend.DTOs.PinPointDTO(
+    SELECT new cybertel.fieldproject.backend.DTOs.PinPointDTO(
             MAX(n.severity),
             s.serialNumber,
             fs.sensorName,
             s.latitude,
             s.longitude,
-            MAX(m.recordedAt)
-        )
+            MAX(m.recordedAt),
+            f.farmUuid,
+            f.latitude,
+            f.longitude,
+            f.farmName
+    )
         FROM Sensor s
         JOIN FarmSensor fs ON fs.sensor.serialNumber = s.serialNumber
         JOIN Farm f ON f.id = fs.farm.id
@@ -134,7 +129,7 @@ public interface SensorRepository extends JpaRepository<Sensor, UUID> {
         LEFT JOIN Notification n ON n.sensor = s
         LEFT JOIN Measure m ON m.sensor = s
         WHERE u.keycloakId = :keycloakId
-        GROUP BY s.serialNumber, fs.sensorName, s.latitude, s.longitude
-        """)
+        GROUP BY s.serialNumber, fs.sensorName, s.latitude, s.longitude, f.farmUuid, f.latitude, f.longitude, f.farmName
+    """)
     Optional<List<PinPointDTO>> findAllByUserId(String keycloakId);
 }
