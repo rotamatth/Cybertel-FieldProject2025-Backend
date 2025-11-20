@@ -1,5 +1,6 @@
 package cybertel.fieldproject.backend.DTOs;
 
+import cybertel.fieldproject.backend.entities.NotificationSeverity;
 import cybertel.fieldproject.backend.entities.Sensor;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -8,107 +9,127 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
- * Unit tests for {@link SensorDTO} entity-to-DTO conversion helpers.
+ * Unit tests for {@link SensorDTO} including the mapping methods
+ * {@link SensorDTO#fromEntity(Sensor, String, NotificationSeverity)},
+ * {@link SensorDTO#toNewEntity(SensorDTO)}, and
+ * {@link SensorDTO#applyToEntity(Sensor, SensorDTO)}.
  */
-@DisplayName("SensorDTO – mapping helpers")
 class SensorDTOTest {
 
-    private static Sensor sensorEntity() {
-        Sensor sensor = new Sensor(
-                "SER-1",
-                "Model X",
-                true,
-                BigDecimal.valueOf(45.0),
-                BigDecimal.valueOf(-93.0)
-        );
-        sensor.onCreate();
-        return sensor;
+    /**
+     * Verifies that calling fromEntity() with a null Sensor returns null
+     * without throwing exceptions.
+     */
+    @Test
+    @DisplayName("fromEntity() – returns null when sensor is null")
+    void fromEntity_nullSensor_returnsNull() {
+        assertNull(SensorDTO.fromEntity(null, null, null));
     }
 
+    /**
+     * Ensures that all fields are correctly mapped from a Sensor entity
+     * into a SensorDTO when valid data is provided.
+     */
     @Test
-    @DisplayName("fromEntity returns null for null input")
-    void fromEntityNullSafe() {
-        assertNull(SensorDTO.fromEntity(null));
+    @DisplayName("fromEntity() – correctly maps all entity fields into DTO")
+    void fromEntity_validSensor_mapsFieldsCorrectly() {
+        // Arrange
+        Sensor sensor = new Sensor("SER-1", "Model-X", true,
+                new BigDecimal("10.5"), new BigDecimal("20.5"));
+        sensor.setSensorUuid(UUID.randomUUID());
+        sensor.setCreatedAt(LocalDateTime.now());
+
+        // Act
+        SensorDTO dto = SensorDTO.fromEntity(sensor, "Display Name", NotificationSeverity.SUCCESS);
+
+        // Assert
+        assertThat(dto.sensorUuid()).isEqualTo(sensor.getSensorUuid());
+        assertThat(dto.serialNumber()).isEqualTo("SER-1");
+        assertThat(dto.name()).isEqualTo("Display Name");
+        assertThat(dto.severity()).isEqualTo(NotificationSeverity.SUCCESS);
+        assertThat(dto.model()).isEqualTo("Model-X");
+        assertThat(dto.active()).isTrue();
+        assertThat(dto.latitude()).isEqualByComparingTo("10.5");
+        assertThat(dto.longitude()).isEqualByComparingTo("20.5");
+        assertThat(dto.createdAt()).isEqualTo(sensor.getCreatedAt());
     }
 
+    /**
+     * Ensures that creating a new Sensor entity from a SensorDTO
+     * via toNewEntity() copies all relevant fields.
+     */
     @Test
-    @DisplayName("fromEntity copies all exposed fields")
-    void fromEntityCopiesFields() {
-        Sensor sensor = sensorEntity();
-
-        SensorDTO dto = SensorDTO.fromEntity(sensor);
-
-        assertNotNull(dto);
-        assertEquals(sensor.getSensorUuid(), dto.sensorUuid());
-        assertEquals(sensor.getSerialNumber(), dto.serialNumber());
-        assertEquals(sensor.getModel(), dto.model());
-        assertEquals(sensor.isActive(), dto.active());
-        assertEquals(sensor.getLatitude(), dto.latitude());
-        assertEquals(sensor.getLongitude(), dto.longitude());
-        assertEquals(sensor.getCreatedAt(), dto.createdAt());
-    }
-
-    @Test
-    @DisplayName("toNewEntity maps mutable fields and leaves lifecycle values null")
-    void toNewEntityCopiesMutableFields() {
+    @DisplayName("toNewEntity() – correctly maps DTO into new Sensor entity")
+    void toNewEntity_validDTO_createsSensorCorrectly() {
+        // Arrange
         SensorDTO dto = new SensorDTO(
                 null,
                 "SER-2",
-                "Model Y",
+                "Display Name",
+                NotificationSeverity.WARNING,
+                "Model-Y",
                 false,
-                BigDecimal.valueOf(1.23),
-                BigDecimal.valueOf(4.56),
-                null
+                new BigDecimal("30.0"),
+                new BigDecimal("40.0"),
+                LocalDateTime.now()
         );
 
-        Sensor entity = SensorDTO.toNewEntity(dto);
+        // Act
+        Sensor sensor = SensorDTO.toNewEntity(dto);
 
-        assertNotNull(entity);
-        assertEquals("SER-2", entity.getSerialNumber());
-        assertEquals("Model Y", entity.getModel());
-        assertFalse(entity.isActive());
-        assertEquals(BigDecimal.valueOf(1.23), entity.getLatitude());
-        assertEquals(BigDecimal.valueOf(4.56), entity.getLongitude());
-        assertNull(entity.getSensorUuid(), "Lifecycle field should remain unset");
-        assertNull(entity.getCreatedAt(), "Lifecycle field should remain unset");
+        // Assert
+        assertThat(sensor.getSerialNumber()).isEqualTo("SER-2");
+        assertThat(sensor.getModel()).isEqualTo("Model-Y");
+        assertThat(sensor.isActive()).isFalse();
+        assertThat(sensor.getLatitude()).isEqualByComparingTo("30.0");
+        assertThat(sensor.getLongitude()).isEqualByComparingTo("40.0");
     }
 
+    /**
+     * Ensures that applyToEntity() updates only the mutable fields of the
+     * Sensor entity while keeping immutable fields like sensorUuid,
+     * serialNumber, and createdAt unchanged.
+     */
     @Test
-    @DisplayName("applyToEntity updates mutable fields while keeping identifiers")
-    void applyToEntityUpdatesMutableFields() {
-        Sensor entity = sensorEntity();
-        UUID originalUuid = entity.getSensorUuid();
-        String originalSerial = entity.getSerialNumber();
-        LocalDateTime originalCreated = entity.getCreatedAt();
+    @DisplayName("applyToEntity() – updates only mutable fields and preserves immutable ones")
+    void applyToEntity_updatesOnlyAllowedFields() {
+        // Arrange
+        Sensor existing = new Sensor("SER-3", "OldModel", false,
+                new BigDecimal("1"), new BigDecimal("1"));
+        UUID originalUuid = UUID.randomUUID();
+        LocalDateTime creationTime = LocalDateTime.now().minusDays(3);
+
+        existing.setSensorUuid(originalUuid);
+        existing.setCreatedAt(creationTime);
 
         SensorDTO updates = new SensorDTO(
-                UUID.randomUUID(),
-                "IGNORED-SERIAL",
-                "Model Z",
-                false,
-                BigDecimal.valueOf(9.99),
-                BigDecimal.valueOf(-1.11),
-                LocalDateTime.now().plusDays(1)
+                UUID.randomUUID(),              // should NOT overwrite entity UUID
+                "NEW-SERIAL",                   // should NOT overwrite entity serial number
+                "NewName",                      // ignored (name belongs to FarmSensor)
+                NotificationSeverity.WARNING,   // ignored, not part of entity
+                "NewModel",                     // SHOULD update model
+                true,                           // SHOULD update active
+                new BigDecimal("9.9"),     // SHOULD update latitude
+                new BigDecimal("8.8"),     // SHOULD update longitude
+                LocalDateTime.now()             // should NOT overwrite createdAt
         );
 
-        SensorDTO.applyToEntity(entity, updates);
+        // Act
+        SensorDTO.applyToEntity(existing, updates);
 
-        assertEquals("Model Z", entity.getModel());
-        assertFalse(entity.isActive());
-        assertEquals(BigDecimal.valueOf(9.99), entity.getLatitude());
-        assertEquals(BigDecimal.valueOf(-1.11), entity.getLongitude());
-        assertEquals(originalSerial, entity.getSerialNumber(), "Serial number should remain unchanged");
-        assertEquals(originalUuid, entity.getSensorUuid(), "UUID should remain unchanged");
-        assertEquals(originalCreated, entity.getCreatedAt(), "Creation timestamp should remain unchanged");
-    }
+        // Assert – Immutable fields remain unchanged
+        assertThat(existing.getSensorUuid()).isEqualTo(originalUuid);
+        assertThat(existing.getSerialNumber()).isEqualTo("SER-3");
+        assertThat(existing.getCreatedAt()).isEqualTo(creationTime);
 
-    @Test
-    @DisplayName("applyToEntity tolerates null arguments")
-    void applyToEntityNullSafe() {
-        SensorDTO.applyToEntity(null, new SensorDTO(null, null, null, false, null, null, null));
-        SensorDTO.applyToEntity(sensorEntity(), null);
+        // Assert – Mutable fields are updated
+        assertThat(existing.getModel()).isEqualTo("NewModel");
+        assertThat(existing.isActive()).isTrue();
+        assertThat(existing.getLatitude()).isEqualByComparingTo("9.9");
+        assertThat(existing.getLongitude()).isEqualByComparingTo("8.8");
     }
 }

@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 @DisplayName("UserDTO mapping")
-class UserDtoTest {
+class UserDTOTest {
 
     @Test
     @DisplayName("fromEntity returns null when provided entity is null")

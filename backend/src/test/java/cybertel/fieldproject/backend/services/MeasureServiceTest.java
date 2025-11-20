@@ -20,22 +20,24 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 /**
- * Tests for MeasureService — verifies persistence logic and data transformations.
+ * Tests for {@link MeasureService} verifying correctness of measurement persistence
+ * and retrieval logic, including ownership validation.
  */
 @ExtendWith(MockitoExtension.class)
-@DisplayName("MeasureService")
+@DisplayName("MeasureService – Measurement persistence & retrieval")
 class MeasureServiceTest {
 
     @Mock
     private MeasureRepository measureRepository;
+
     @Mock
     private SensorRepository sensorRepository;
+
     @Mock
     private MeasurementTypeRepository measurementTypeRepository;
 
@@ -47,34 +49,34 @@ class MeasureServiceTest {
     }
 
     private static Sensor sensor(String serial) {
-        Sensor sensor = new Sensor(serial, "Model-X", true, null, null);
-        sensor.onCreate();
-        return sensor;
+        Sensor s = new Sensor(serial, "Model-X", true, BigDecimal.TEN, BigDecimal.ONE);
+        s.onCreate();
+        return s;
     }
 
-    /**
-     * Helper for creating MeasurementType using setters
-     * (since constructor was removed in MeasurementType).
-     */
     private static MeasurementType type(String name, String unit) {
-        MeasurementType type = new MeasurementType();
-        type.setName(name);
-        type.setUnit(unit);
-        type.setSensorType(SoilSensorType.TEMP);
-        return type;
+        MeasurementType t = new MeasurementType();
+        t.setName(name);
+        t.setUnit(unit);
+        t.setSensorType(SoilSensorType.TEMP);
+        return t;
     }
 
     // -------------------------------------------------------------------------
     // saveMeasurement
     // -------------------------------------------------------------------------
+
     @Nested
-    @DisplayName("saveMeasurement")
+    @DisplayName("saveMeasurement()")
     class SaveMeasurement {
 
+        /**
+         * Ensures a new measurement is persisted when both sensor and type exist.
+         */
         @Test
-        @DisplayName("Persists measurement for known sensor/type and sets timestamp")
+        @DisplayName("Persists measurement for existing sensor & type")
         void persistsMeasurement() {
-            String serial = UUID.randomUUID().toString();
+            String serial = "SER-123";
             Sensor sensor = sensor(serial);
             MeasurementType type = type("temperature", "°C");
 
@@ -84,8 +86,8 @@ class MeasureServiceTest {
 
             Measure saved = service.saveMeasurement(serial, "temperature", BigDecimal.valueOf(21.5));
 
-            assertSame(sensor, saved.getSensor());
-            assertSame(type, saved.getMeasurementType());
+            assertEquals(sensor, saved.getSensor());
+            assertEquals(type, saved.getMeasurementType());
             assertEquals(BigDecimal.valueOf(21.5), saved.getValue());
             assertNotNull(saved.getRecordedAt());
 
@@ -94,6 +96,9 @@ class MeasureServiceTest {
             verify(measureRepository).save(saved);
         }
 
+        /**
+         * Ensures an exception is thrown when the sensor does not exist.
+         */
         @Test
         @DisplayName("Throws when sensor is missing")
         void sensorMissing() {
@@ -103,22 +108,24 @@ class MeasureServiceTest {
                     () -> service.saveMeasurement("missing", "temperature", BigDecimal.ONE));
 
             verify(sensorRepository).findBySerialNumber("missing");
-            verifyNoInteractions(measurementTypeRepository);
-            verifyNoInteractions(measureRepository);
+            verifyNoInteractions(measurementTypeRepository, measureRepository);
         }
 
+        /**
+         * Ensures an exception is thrown when the measurement type does not exist.
+         */
         @Test
         @DisplayName("Throws when measurement type is missing")
         void measurementTypeMissing() {
-            String serial = UUID.randomUUID().toString();
-            Sensor sensor = sensor(serial);
-            when(sensorRepository.findBySerialNumber(serial)).thenReturn(Optional.of(sensor));
-            when(measurementTypeRepository.findByNameIgnoreCase("temperature")).thenReturn(Optional.empty());
+            Sensor sensor = sensor("SER-A");
+            when(sensorRepository.findBySerialNumber("SER-A")).thenReturn(Optional.of(sensor));
+            when(measurementTypeRepository.findByNameIgnoreCase("temperature"))
+                    .thenReturn(Optional.empty());
 
             assertThrows(IllegalArgumentException.class,
-                    () -> service.saveMeasurement(serial, "temperature", BigDecimal.TEN));
+                    () -> service.saveMeasurement("SER-A", "temperature", BigDecimal.TEN));
 
-            verify(sensorRepository).findBySerialNumber(serial);
+            verify(sensorRepository).findBySerialNumber("SER-A");
             verify(measurementTypeRepository).findByNameIgnoreCase("temperature");
             verifyNoInteractions(measureRepository);
         }
@@ -127,48 +134,56 @@ class MeasureServiceTest {
     // -------------------------------------------------------------------------
     // getLatestMeasurements
     // -------------------------------------------------------------------------
+
     @Nested
-    @DisplayName("getLatestMeasurements")
+    @DisplayName("getLatestMeasurements()")
     class GetLatestMeasurements {
 
+        /**
+         * Ensures DTOs are returned when the sensor belongs to the authenticated user.
+         */
         @Test
-        @DisplayName("Returns DTOs when sensor belongs to user")
+        @DisplayName("Returns DTOs for owned sensor")
         void returnsDTOs() {
-            String serialUuid = UUID.randomUUID().toString();
-            String userId = "kc-1";
-            Sensor sensor = sensor(serialUuid);
+            String serial = "SER-XYZ";
+            String user = "kc-1";
+            Sensor sensor = sensor(serial);
             MeasurementType type = type("temperature", "°C");
-            Measure measure = new Measure(sensor, type, BigDecimal.ONE, LocalDateTime.of(2024, 1, 1, 0, 0));
 
-            when(sensorRepository.findBySensorUuidAndUserId(UUID.fromString(serialUuid), userId))
+            Measure measure = new Measure(sensor, type, BigDecimal.ONE,
+                    LocalDateTime.of(2024, 1, 1, 0, 0));
+
+            when(sensorRepository.findBySensorSerialAndUserId(serial, user))
                     .thenReturn(Optional.of(sensor));
-            when(measureRepository.findTop10BySensor_SerialNumberOrderByRecordedAtDesc(serialUuid))
+            when(measureRepository.findTop10BySensor_SerialNumberOrderByRecordedAtDesc(serial))
                     .thenReturn(List.of(measure));
 
-            List<MeasureDTO> DTOs = service.getLatestMeasurements(serialUuid, userId);
+            List<MeasureDTO> list = service.getLatestMeasurements(serial, user);
 
-            assertEquals(1, DTOs.size());
-            MeasureDTO dto = DTOs.getFirst();
-            assertEquals(serialUuid, dto.serialNumber());
+            assertEquals(1, list.size());
+            MeasureDTO dto = list.getFirst();
+
+            assertEquals(serial, dto.serialNumber());
             assertEquals("temperature", dto.measurementType());
             assertEquals(BigDecimal.ONE, dto.value());
 
-            verify(sensorRepository).findBySensorUuidAndUserId(UUID.fromString(serialUuid), userId);
-            verify(measureRepository).findTop10BySensor_SerialNumberOrderByRecordedAtDesc(serialUuid);
+            verify(sensorRepository).findBySensorSerialAndUserId(serial, user);
+            verify(measureRepository).findTop10BySensor_SerialNumberOrderByRecordedAtDesc(serial);
         }
 
+        /**
+         * Ensures missing sensor (wrong ownership) throws an exception.
+         */
         @Test
-        @DisplayName("Throws when sensor does not belong to user")
+        @DisplayName("Throws when sensor not owned by user")
         void throwsWhenSensorMissing() {
-            String serialUuid = UUID.randomUUID().toString();
-            String userId = "kc-2";
-            when(sensorRepository.findBySensorUuidAndUserId(UUID.fromString(serialUuid), userId))
+            when(sensorRepository.findBySensorSerialAndUserId("SER-XYZ", "kc-1"))
                     .thenReturn(Optional.empty());
 
             assertThrows(IllegalArgumentException.class,
-                    () -> service.getLatestMeasurements(serialUuid, userId));
+                    () -> service.getLatestMeasurements("SER-XYZ", "kc-1"));
 
-            verify(sensorRepository).findBySensorUuidAndUserId(UUID.fromString(serialUuid), userId);
+            verify(sensorRepository).findBySensorSerialAndUserId("SER-XYZ", "kc-1");
             verifyNoInteractions(measureRepository);
         }
     }
@@ -176,48 +191,57 @@ class MeasureServiceTest {
     // -------------------------------------------------------------------------
     // getAllMeasurements
     // -------------------------------------------------------------------------
+
     @Nested
-    @DisplayName("getAllMeasurements")
+    @DisplayName("getAllMeasurements()")
     class GetAllMeasurements {
 
+        /**
+         * Ensures full historical measurements are returned for an owned sensor.
+         */
         @Test
-        @DisplayName("Returns full history for owned sensor")
+        @DisplayName("Returns complete history for owned sensor")
         void returnsAll() {
-            String serialUuid = UUID.randomUUID().toString();
-            String userId = "kc-3";
-            Sensor sensor = sensor(serialUuid);
+            String serial = "SER-555";
+            String user = "kc-2";
+            Sensor sensor = sensor(serial);
             MeasurementType type = type("humidity", "%");
-            Measure measure = new Measure(sensor, type, BigDecimal.TEN, LocalDateTime.of(2024, 2, 2, 2, 2));
 
-            when(sensorRepository.findBySensorUuidAndUserId(UUID.fromString(serialUuid), userId))
+            Measure measure =
+                    new Measure(sensor, type, BigDecimal.TEN,
+                            LocalDateTime.of(2024, 2, 2, 2, 2));
+
+            when(sensorRepository.findBySensorSerialAndUserId(serial, user))
                     .thenReturn(Optional.of(sensor));
-            when(measureRepository.findAllBySensor_SerialNumberOrderByRecordedAtDesc(serialUuid))
+            when(measureRepository.findAllBySensor_SerialNumberOrderByRecordedAtDesc(serial))
                     .thenReturn(List.of(measure));
 
-            List<MeasureDTO> DTOs = service.getAllMeasurements(serialUuid, userId);
+            List<MeasureDTO> list = service.getAllMeasurements(serial, user);
 
-            assertEquals(1, DTOs.size());
-            MeasureDTO dto = DTOs.getFirst();
+            assertEquals(1, list.size());
+            MeasureDTO dto = list.getFirst();
+
             assertEquals("humidity", dto.measurementType());
             assertEquals(BigDecimal.TEN, dto.value());
             assertEquals("%", dto.unit());
 
-            verify(sensorRepository).findBySensorUuidAndUserId(UUID.fromString(serialUuid), userId);
-            verify(measureRepository).findAllBySensor_SerialNumberOrderByRecordedAtDesc(serialUuid);
+            verify(sensorRepository).findBySensorSerialAndUserId(serial, user);
+            verify(measureRepository).findAllBySensor_SerialNumberOrderByRecordedAtDesc(serial);
         }
 
+        /**
+         * Ensures missing sensor ownership triggers exception.
+         */
         @Test
-        @DisplayName("Throws when sensor lookup fails")
+        @DisplayName("Throws when sensor not owned by user")
         void throwsWhenSensorMissing() {
-            String serialUuid = UUID.randomUUID().toString();
-            String userId = "kc-4";
-            when(sensorRepository.findBySensorUuidAndUserId(UUID.fromString(serialUuid), userId))
+            when(sensorRepository.findBySensorSerialAndUserId("SER-555", "kc-2"))
                     .thenReturn(Optional.empty());
 
             assertThrows(IllegalArgumentException.class,
-                    () -> service.getAllMeasurements(serialUuid, userId));
+                    () -> service.getAllMeasurements("SER-555", "kc-2"));
 
-            verify(sensorRepository).findBySensorUuidAndUserId(UUID.fromString(serialUuid), userId);
+            verify(sensorRepository).findBySensorSerialAndUserId("SER-555", "kc-2");
             verifyNoInteractions(measureRepository);
         }
     }

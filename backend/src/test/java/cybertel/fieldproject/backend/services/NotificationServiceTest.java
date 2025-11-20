@@ -24,7 +24,7 @@ import static org.mockito.Mockito.*;
 
 /**
  * Unit tests for {@link NotificationService}.
- * Verifies persistence logic, severity transitions, and security enforcement.
+ * Verifies persistence logic, the severity, and security enforcement.
  */
 @ExtendWith(org.mockito.junit.jupiter.MockitoExtension.class)
 @DisplayName("NotificationService – notification verification and access control")
@@ -158,11 +158,14 @@ class NotificationServiceTest {
     @DisplayName("Returns NotificationDTO list for owned sensor")
     void getNotificationsForSensorReturnsDtosWhenOwned() {
         UUID sensorUuid = sensor.getSensorUuid();
+
         FarmSensor farmSensor = new FarmSensor(
                 new Farm(new User("kc", "user", "mail@example.com", "F", "L"),
                         "Farm", null, null),
                 sensor,
-                "Sensor");
+                "SensorName"
+        );
+
         when(farmSensorRepository.findBySensor_SensorUuidAndFarm_User_KeycloakId(sensorUuid, "user-4"))
                 .thenReturn(Optional.of(farmSensor));
 
@@ -170,16 +173,38 @@ class NotificationServiceTest {
         notification.setNotificationDid(UUID.randomUUID());
         notification.setSensor(sensor);
         notification.setTimestamp(LocalDateTime.now());
+        notification.setRead(false);
 
-        when(notificationRepository.findAllBySensor(sensorUuid));
+        NotificationDTO dto = new NotificationDTO(
+                notification.getNotificationDid(),
+                "SensorName",
+                sensor.getSerialNumber(),
+                notification.getSeverity(),
+                notification.getTitle(),
+                notification.getContent(),
+                notification.isRead(),
+                notification.getTimestamp()
+        );
 
-        List<NotificationDTO> dtos = notificationService.getNotificationsForSensor(sensorUuid, "user-4");
+        when(notificationRepository.findAllBySensor(sensorUuid))
+                .thenReturn(List.of(dto));
 
-        assertThat(dtos).hasSize(1);
-        NotificationDTO dto = dtos.get(0);
-        assertThat(dto.sensorSerial()).isEqualTo(sensor.getSerialNumber());
+        List<NotificationDTO> Dtos = notificationService.getNotificationsForSensor(sensorUuid, "user-4");
+
+        assertThat(Dtos).hasSize(1);
+        NotificationDTO result = Dtos.get(0);
+
+        assertThat(result.sensorSerial()).isEqualTo(sensor.getSerialNumber());
+        assertThat(result.sensorName()).isEqualTo("SensorName");
+        assertThat(result.title()).isEqualTo("title");
+        assertThat(result.content()).isEqualTo("content");
+        assertThat(result.severity()).isEqualTo(NotificationSeverity.SUCCESS);
+        assertThat(result.read()).isFalse();
     }
 
+    // -------------------------------------------------------------------------
+    // getNotificationsForFarm
+    // -------------------------------------------------------------------------
 
     @Test
     @DisplayName("Returns NotificationDTO list for a farm the user owns")
@@ -188,6 +213,7 @@ class NotificationServiceTest {
 
         User user = new User("kc-user", "demo", "demo@example.com", "Demo", "User");
         Farm farm = new Farm(user, "Demo Farm", null, null);
+
         Sensor sensor = new Sensor("SERIAL-2", "ModelX", true, null, null);
         sensor.onCreate();
 
@@ -195,18 +221,35 @@ class NotificationServiceTest {
         notification.setNotificationDid(UUID.randomUUID());
         notification.setSensor(sensor);
         notification.setTimestamp(LocalDateTime.now());
+        notification.setRead(false);
+
+        NotificationDTO dto = new NotificationDTO(
+                notification.getNotificationDid(),
+                "SensorName",
+                sensor.getSerialNumber(),
+                notification.getSeverity(),
+                notification.getTitle(),
+                notification.getContent(),
+                notification.isRead(),
+                notification.getTimestamp()
+        );
 
         when(farmSensorRepository.existsByFarm_FarmUuidAndFarm_User_KeycloakId(farmUuid, "kc-user"))
                 .thenReturn(true);
-        when(notificationRepository.findAllByFarm(farmUuid));
 
-        List<NotificationDTO> dtos = notificationService.getNotificationsForFarm(farmUuid, "kc-user");
+        when(notificationRepository.findAllByFarm(farmUuid))
+                .thenReturn(List.of(dto));
 
-        assertThat(dtos).hasSize(1);
-        NotificationDTO dto = dtos.get(0);
-        assertThat(dto.sensorSerial()).isEqualTo("SERIAL-2");
-        assertThat(dto.title()).isEqualTo("OK");
-        assertThat(dto.severity()).isEqualTo(NotificationSeverity.SUCCESS);
+        List<NotificationDTO> Dtos = notificationService.getNotificationsForFarm(farmUuid, "kc-user");
+
+        assertThat(Dtos).hasSize(1);
+
+        NotificationDTO result = Dtos.get(0);
+        assertThat(result.sensorSerial()).isEqualTo("SERIAL-2");
+        assertThat(result.title()).isEqualTo("OK");
+        assertThat(result.content()).isEqualTo("All good");
+        assertThat(result.severity()).isEqualTo(NotificationSeverity.SUCCESS);
+        assertThat(result.read()).isFalse();
 
         verify(notificationRepository).findAllByFarm(farmUuid);
     }

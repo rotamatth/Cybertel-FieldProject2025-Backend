@@ -8,11 +8,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDateTime;
@@ -29,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Web layer tests for {@link NotificationController}.
  * Verifies endpoint behavior, response mapping, and security handling.
  */
-@WebMvcTest(controllers = FarmController.class)
+@WebMvcTest(controllers = NotificationController.class)
 @Import(SecurityTestConfig.class)
 @ActiveProfiles("test")
 @DisplayName("NotificationController – REST endpoints")
@@ -38,13 +38,17 @@ class NotificationControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
-    @MockBean
+    @MockitoBean
     private NotificationService notificationService;
 
     // ----------------------------------------------------------------------
     // PATCH /notifications/{notificationDid}/read
     // ----------------------------------------------------------------------
 
+    /**
+     * Ensures that a notification is marked as read and the controller
+     * returns HTTP 204 No Content.
+     */
     @Test
     @DisplayName("PATCH /notifications/{id}/read – marks notification as read")
     void markAsReadReturnsNoContent() throws Exception {
@@ -57,6 +61,9 @@ class NotificationControllerTest {
         verify(notificationService).markAsRead(eq(did), eq("user-1"));
     }
 
+    /**
+     * Ensures AccessDeniedException thrown by the service is mapped to 403.
+     */
     @Test
     @DisplayName("PATCH /notifications/{id}/read – propagates AccessDeniedException as 403")
     void markAsReadPropagatesAccessDenied() throws Exception {
@@ -73,13 +80,17 @@ class NotificationControllerTest {
     // GET /notifications/sensors/{sensorUuid}
     // ----------------------------------------------------------------------
 
+    /**
+     * Ensures notifications for a specific sensor are returned properly.
+     */
     @Test
     @DisplayName("GET /notifications/sensors/{uuid} – returns notification list for sensor")
     void getNotificationsForSensorReturnsPayload() throws Exception {
         UUID sensorUuid = UUID.randomUUID();
+
         NotificationDTO dto = new NotificationDTO(
                 UUID.randomUUID(),
-                UUID.randomUUID(),
+                "Sensor Name",
                 "serial",
                 NotificationSeverity.SUCCESS,
                 "title",
@@ -99,8 +110,11 @@ class NotificationControllerTest {
                 .andExpect(jsonPath("$[0].sensorSerial").value("serial"));
     }
 
+    /**
+     * Ensures forbidden access is propagated when the service denies access.
+     */
     @Test
-    @DisplayName("GET /notifications/sensors/{uuid} – propagates forbidden when user unauthorized")
+    @DisplayName("GET /notifications/sensors/{uuid} – propagates forbidden when unauthorized")
     void getNotificationsForSensorForbiddenWhenServiceThrows() throws Exception {
         UUID sensorUuid = UUID.randomUUID();
         when(notificationService.getNotificationsForSensor(eq(sensorUuid), eq("user-1")))
@@ -115,12 +129,16 @@ class NotificationControllerTest {
     // GET /notifications/me
     // ----------------------------------------------------------------------
 
+    /**
+     * Ensures notifications belonging to the authenticated user are returned.
+     */
     @Test
     @DisplayName("GET /notifications/me – returns notifications for user")
     void getNotificationsForUserReturnsPayload() throws Exception {
+
         NotificationDTO dto = new NotificationDTO(
                 UUID.randomUUID(),
-                UUID.randomUUID(),
+                "Sensor Name",
                 "serial",
                 NotificationSeverity.WARNING,
                 "title",
@@ -141,6 +159,9 @@ class NotificationControllerTest {
     // GET /notifications/farms/{farmUuid}
     // ----------------------------------------------------------------------
 
+    /**
+     * Ensures forbidden access is handled when the user does not own the farm.
+     */
     @Test
     @DisplayName("GET /notifications/farms/{uuid} – propagates forbidden when unauthorized")
     void getNotificationsForFarmPropagatesForbidden() throws Exception {
@@ -153,6 +174,9 @@ class NotificationControllerTest {
                 .andExpect(status().isForbidden());
     }
 
+    /**
+     * Ensures notifications for a farm owned by the user are returned correctly.
+     */
     @Test
     @DisplayName("GET /notifications/farms/{uuid} – returns notifications for a farm the user owns")
     void getNotificationsForFarmReturnsPayload() throws Exception {
@@ -160,7 +184,7 @@ class NotificationControllerTest {
 
         NotificationDTO dto = new NotificationDTO(
                 UUID.randomUUID(),
-                UUID.randomUUID(),
+                "Farm Sensor",
                 "SERIAL-1",
                 NotificationSeverity.WARNING,
                 "High Temperature",
@@ -182,5 +206,4 @@ class NotificationControllerTest {
 
         verify(notificationService).getNotificationsForFarm(eq(farmUuid), eq("user-1"));
     }
-
 }
