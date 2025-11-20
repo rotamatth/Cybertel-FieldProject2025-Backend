@@ -38,9 +38,9 @@ public class MqttSubscriber {
      *  - Parses the payload as a {@link BigDecimal} measurement value.
      *  - Saves the measurement using {@link MeasureService}.
      *  - Evaluates and triggers notifications through {@link NotificationService}.
-     *
+
      * Executed automatically after the bean is initialized.
-     * Currently assumes a single sensor (serial number "1000").
+     * Currently, we assume a single sensor (serial number "1000").
      */
     @PostConstruct
     public void subscribe() {

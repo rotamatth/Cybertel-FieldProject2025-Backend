@@ -5,11 +5,17 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class FarmTest {
+
+    // -------------------------------------------------------------------------
+    // Constructor and basic fields
+    // -------------------------------------------------------------------------
 
     @Test
     void constructorGeneratesUuidAndBindsOwner() {
@@ -22,39 +28,138 @@ class FarmTest {
         assertThat(farm.getFarmName()).isEqualTo(TestFixtures.DEFAULT_FARM_NAME);
         assertThat(farm.getLatitude()).isEqualTo(new BigDecimal("12.3456789"));
         assertThat(farm.getLongitude()).isEqualTo(new BigDecimal("98.7654321"));
+
+        // Before JPA persist hook
+        assertThat(farm.getId()).isNull();
+        assertThat(farm.getCreatedAt()).isNull();
     }
 
     @Test
     void farmUuidCanBeOverriddenForPersistence() {
         Farm farm = TestFixtures.sampleFarm(TestFixtures.sampleUser());
-        UUID persistedUuid = UUID.fromString("123e4567-e89b-12d3-a456-556642440000");
+        UUID forced = UUID.fromString("123e4567-e89b-12d3-a456-556642440000");
 
-        farm.setFarmUuid(persistedUuid);
+        farm.setFarmUuid(forced);
 
-        assertThat(farm.getFarmUuid()).isEqualTo(persistedUuid);
+        assertThat(farm.getFarmUuid()).isEqualTo(forced);
+    }
+
+    // -------------------------------------------------------------------------
+    // PrePersist lifecycle tests
+    // -------------------------------------------------------------------------
+
+    @Test
+    void onCreatePopulatesMissingUuidAndCreatedAt() {
+        Farm farm = TestFixtures.sampleFarm(TestFixtures.sampleUser());
+
+        ReflectionTestUtils.setField(farm, "farmUuid", null);
+        ReflectionTestUtils.setField(farm, "createdAt", null);
+
+        farm.onCreate();
+
+        assertThat(farm.getFarmUuid()).isNotNull();
+        assertThat(farm.getCreatedAt()).isNotNull();
     }
 
     @Test
-    void addAndRemoveFarmSensorMaintainBidirectionalRelationship() {
+    void onCreateDoesNotOverrideExplicitlySetFields() {
         Farm farm = TestFixtures.sampleFarm(TestFixtures.sampleUser());
-        FarmSensor farmSensor = new FarmSensor(null, TestFixtures.sampleSensor("sensor-001"), "Soil Sensor");
 
-        farm.addFarmSensor(farmSensor);
-        assertThat(farmSensor.getFarm()).isSameAs(farm);
+        UUID uuid = UUID.randomUUID();
+        LocalDateTime ts = LocalDateTime.parse("2024-01-01T09:00:00");
 
-        farm.removeFarmSensor(farmSensor);
-        assertThat(farmSensor.getFarm()).isNull();
+        ReflectionTestUtils.setField(farm, "farmUuid", uuid);
+        ReflectionTestUtils.setField(farm, "createdAt", ts);
+
+        farm.onCreate();
+
+        assertThat(farm.getFarmUuid()).isEqualTo(uuid);
+        assertThat(farm.getCreatedAt()).isEqualTo(ts);
+    }
+
+    // -------------------------------------------------------------------------
+    // Bidirectional farm-sensor relationship
+    // -------------------------------------------------------------------------
+
+    @Test
+    void addAndRemoveFarmSensorMaintainBidirectionalLink() {
+        Farm farm = TestFixtures.sampleFarm(TestFixtures.sampleUser());
+        FarmSensor fs =
+                new FarmSensor(farm, TestFixtures.sampleSensor("sensor-001"), "Soil Sensor");
+
+        farm.addFarmSensor(fs);
+        assertThat(fs.getFarm()).isSameAs(farm);
+
+        farm.removeFarmSensor(fs);
+        assertThat(fs.getFarm()).isNull();
+    }
+
+    // -------------------------------------------------------------------------
+    // recomputeCoordinatesFromSensors() – full branch coverage
+    // -------------------------------------------------------------------------
+
+    @Test
+    void recomputeCoordinatesDoesNothingIfNoSensors() {
+        Farm farm = TestFixtures.sampleFarm(TestFixtures.sampleUser());
+
+        BigDecimal latBefore = farm.getLatitude();
+        BigDecimal lonBefore = farm.getLongitude();
+
+        farm.recomputeCoordinatesFromSensors();
+
+        assertThat(farm.getLatitude()).isEqualTo(latBefore);
+        assertThat(farm.getLongitude()).isEqualTo(lonBefore);
     }
 
     @Test
-    void createdAtCanBeInjectedByLifecycleHook() {
+    void recomputeCoordinatesSkipsInvalidSensors() {
         Farm farm = TestFixtures.sampleFarm(TestFixtures.sampleUser());
-        UUID persistedUuid = UUID.randomUUID();
-        farm.setFarmUuid(persistedUuid);
 
-        ReflectionTestUtils.setField(farm, "createdAt", java.time.LocalDateTime.parse("2024-01-01T10:15:30"));
+        // Sensor with null coordinates → should be ignored
+        Sensor invalid = new Sensor("X", "m", true, null, null);
+        farm.addFarmSensor(new FarmSensor(farm, invalid, "bad"));
 
-        assertThat(farm.getFarmUuid()).isEqualTo(persistedUuid);
-        assertThat(farm.getCreatedAt()).isEqualTo(java.time.LocalDateTime.parse("2024-01-01T10:15:30"));
+        farm.recomputeCoordinatesFromSensors();
+
+        // No valid sensors → coordinates unchanged
+        assertThat(farm.getLatitude()).isEqualTo(new BigDecimal("12.3456789"));
+        assertThat(farm.getLongitude()).isEqualTo(new BigDecimal("98.7654321"));
+    }
+
+    @Test
+    void recomputeCoordinatesFromSingleSensor() {
+        Farm farm = TestFixtures.sampleFarm(TestFixtures.sampleUser());
+
+        Sensor valid = TestFixtures.sampleSensor("sensor1");
+        farm.addFarmSensor(new FarmSensor(farm, valid, "x"));
+
+        farm.recomputeCoordinatesFromSensors();
+
+        assertThat(farm.getLatitude()).isEqualTo(valid.getLatitude());
+        assertThat(farm.getLongitude()).isEqualTo(valid.getLongitude());
+    }
+
+    @Test
+    void recomputeCoordinatesFromMultipleSensors() {
+        Farm farm = TestFixtures.sampleFarm(TestFixtures.sampleUser());
+
+        Sensor s1 = new Sensor("A", "m", true,
+                new BigDecimal("10.0000000"),
+                new BigDecimal("20.0000000"));
+
+        Sensor s2 = new Sensor("B", "m", true,
+                new BigDecimal("14.0000000"),
+                new BigDecimal("30.0000000"));
+
+        farm.addFarmSensor(new FarmSensor(farm, s1, "A"));
+        farm.addFarmSensor(new FarmSensor(farm, s2, "B"));
+
+        farm.recomputeCoordinatesFromSensors();
+
+        assertThat(farm.getLatitude())
+                .isEqualTo(new BigDecimal("12.0000000").setScale(7, RoundingMode.HALF_UP));
+
+        assertThat(farm.getLongitude())
+                .isEqualTo(new BigDecimal("25.0000000").setScale(7, RoundingMode.HALF_UP));
     }
 }

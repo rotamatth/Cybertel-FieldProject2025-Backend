@@ -1,9 +1,7 @@
 package cybertel.fieldproject.backend;
 
 import cybertel.fieldproject.backend.DTOs.FarmDTO;
-import cybertel.fieldproject.backend.entities.Farm;
-import cybertel.fieldproject.backend.entities.Sensor;
-import cybertel.fieldproject.backend.entities.User;
+import cybertel.fieldproject.backend.entities.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -69,5 +67,14 @@ public final class TestFixtures {
                 new BigDecimal("12.3456789"),
                 new BigDecimal("98.7654321")
         );
+    }
+
+    public static MeasurementType sampleMeasurementType() {
+        MeasurementType type = new MeasurementType();
+        type.setId(1L);
+        type.setName("Temperature");
+        type.setUnit("°C");
+        type.setSensorType(SoilSensorType.TEMP);
+        return type;
     }
 }
