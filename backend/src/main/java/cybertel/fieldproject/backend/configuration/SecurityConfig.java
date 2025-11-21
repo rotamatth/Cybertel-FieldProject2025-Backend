@@ -34,7 +34,7 @@ public class SecurityConfig{
 
     /**
      * Defines the main security filter chain for all HTTP requests.
-     *
+
      * Configuration:
      * - CSRF disabled for REST APIs.
      * - CORS configured for allowed origins and methods.

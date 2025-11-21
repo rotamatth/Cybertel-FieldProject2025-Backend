@@ -1,5 +1,7 @@
 package cybertel.fieldproject.backend.entities;
 
+import cybertel.fieldproject.backend.TestFixtures;
+import cybertel.fieldproject.backend.DTOs.MeasureDTO;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -7,69 +9,106 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
-import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.assertj.core.api.Assertions.*;
 
-/**
- * Tests for Measure and MeasurementType entities.
- */
 @DisplayName("Measure & MeasurementType entities")
 class MeasureTest {
 
-    private static Sensor sensor(String serial) {
-        Sensor sensor = new Sensor(serial, "Model-X", true, null, null);
-        sensor.onCreate(); // simulate JPA lifecycle to populate UUID/timestamp
-        return sensor;
+    private Sensor sensor() {
+        Sensor s = TestFixtures.sampleSensor("sensor-123");
+        s.onCreate();
+        return s;
     }
 
-    /**
-     * Helper for creating MeasurementType using setters
-     * (since constructor was removed in the entity).
-     */
-    private static MeasurementType type(String name, String unit) {
-        MeasurementType type = new MeasurementType();
-        type.setName(name);
-        type.setUnit(unit);
-        type.setSensorType(SoilSensorType.TEMP);
-        return type;
+    private MeasurementType type() {
+        return TestFixtures.sampleMeasurementType();
     }
 
     // -------------------------------------------------------------------------
-    // Nested: Constructors
+    // Constructors - Happy paths
     // -------------------------------------------------------------------------
     @Nested
-    @DisplayName("Measure constructors")
-    class Constructors {
+    class ConstructorHappyPaths {
 
         @Test
-        @DisplayName("Full constructor stores every field")
+        @DisplayName("Full constructor assigns all fields correctly")
         void fullConstructor() {
-            Sensor sensor = sensor(UUID.randomUUID().toString());
-            MeasurementType type = type("temperature", "°C");
-            LocalDateTime timestamp = LocalDateTime.of(2024, 1, 15, 10, 30);
+            Sensor s = sensor();
+            MeasurementType t = type();
+            BigDecimal v = new BigDecimal("21.500");
+            LocalDateTime ts = LocalDateTime.of(2024, 1, 10, 12, 0);
 
-            Measure measure = new Measure(sensor, type, BigDecimal.valueOf(21.5), timestamp);
+            Measure m = new Measure(s, t, v, ts);
 
-            assertSame(sensor, measure.getSensor());
-            assertSame(type, measure.getMeasurementType());
-            assertEquals(BigDecimal.valueOf(21.5), measure.getValue());
-            assertEquals(timestamp, measure.getRecordedAt());
+            assertThat(m.getSensor()).isSameAs(s);
+            assertThat(m.getMeasurementType()).isSameAs(t);
+            assertThat(m.getValue()).isEqualTo(v);
+            assertThat(m.getRecordedAt()).isEqualTo(ts);
         }
 
         @Test
-        @DisplayName("Constructor without timestamp populates recordedAt now")
-        void constructorAssignsTimestamp() {
-            Sensor sensor = sensor(UUID.randomUUID().toString());
-            MeasurementType type = type("humidity", "%");
+        @DisplayName("Constructor without timestamp sets recordedAt to now")
+        void constructorAssignsNow() {
+            Sensor s = sensor();
+            MeasurementType t = type();
+            BigDecimal v = new BigDecimal("60");
 
             LocalDateTime before = LocalDateTime.now();
-            Measure measure = new Measure(sensor, type, BigDecimal.valueOf(60));
+            Measure m = new Measure(s, t, v);
             LocalDateTime after = LocalDateTime.now();
 
-            assertNotNull(measure.getRecordedAt(), "recordedAt should be initialised");
-            assertFalse(measure.getRecordedAt().isBefore(before.minusSeconds(1)));
-            assertFalse(measure.getRecordedAt().isAfter(after.plusSeconds(1)));
+            assertThat(m.getRecordedAt()).isBetween(before.minusSeconds(1), after.plusSeconds(1));
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // Constructors - Assertion failure branches
+    // -------------------------------------------------------------------------
+    @Nested
+    class ConstructorFailureBranches {
+
+        @Test void fullConstructorFailsWhenSensorNull() {
+            assertThatThrownBy(() ->
+                    new Measure(null, type(), BigDecimal.ONE, LocalDateTime.now())
+            ).isInstanceOf(AssertionError.class);
+        }
+
+        @Test void fullConstructorFailsWhenTypeNull() {
+            assertThatThrownBy(() ->
+                    new Measure(sensor(), null, BigDecimal.ONE, LocalDateTime.now())
+            ).isInstanceOf(AssertionError.class);
+        }
+
+        @Test void fullConstructorFailsWhenValueNull() {
+            assertThatThrownBy(() ->
+                    new Measure(sensor(), type(), null, LocalDateTime.now())
+            ).isInstanceOf(AssertionError.class);
+        }
+
+        @Test void fullConstructorFailsWhenTimestampNull() {
+            assertThatThrownBy(() ->
+                    new Measure(sensor(), type(), BigDecimal.ONE, null)
+            ).isInstanceOf(AssertionError.class);
+        }
+
+        // Second constructor branches
+        @Test void noTsConstructorFailsWhenSensorNull() {
+            assertThatThrownBy(() ->
+                    new Measure(null, type(), BigDecimal.ONE)
+            ).isInstanceOf(AssertionError.class);
+        }
+
+        @Test void noTsConstructorFailsWhenTypeNull() {
+            assertThatThrownBy(() ->
+                    new Measure(sensor(), null, BigDecimal.ONE)
+            ).isInstanceOf(AssertionError.class);
+        }
+
+        @Test void noTsConstructorFailsWhenValueNull() {
+            assertThatThrownBy(() ->
+                    new Measure(sensor(), type(), null)
+            ).isInstanceOf(AssertionError.class);
         }
     }
 
@@ -77,44 +116,57 @@ class MeasureTest {
     // readMeasureMessage
     // -------------------------------------------------------------------------
     @Test
-    @DisplayName("readMeasureMessage converts payload bytes into text")
+    @DisplayName("readMeasureMessage returns payload as text")
     void readMeasureMessage() {
-        Measure measure = new Measure();
-        String payload = "payload-data";
+        Measure m = new Measure();
+        String payload = "abc123";
 
-        String result = measure.readMeasureMessage(payload.getBytes(StandardCharsets.UTF_8));
-
-        assertEquals(payload, result);
+        assertThat(m.readMeasureMessage(payload.getBytes(StandardCharsets.UTF_8)))
+                .isEqualTo(payload);
     }
 
     // -------------------------------------------------------------------------
-    // Nested: MeasurementType
+    // toMeasureDTO
+    // -------------------------------------------------------------------------
+    @Test
+    @DisplayName("toMeasureDTO maps entity to DTO correctly")
+    void toMeasureDTO() {
+        Sensor s = sensor();
+        MeasurementType t = type();
+        BigDecimal v = new BigDecimal("33.1");
+        LocalDateTime ts = LocalDateTime.of(2024, 5, 20, 10, 0);
+
+        Measure m = new Measure(s, t, v, ts);
+
+        MeasureDTO dto = Measure.toMeasureDTO(m);
+
+        assertThat(dto.serialNumber()).isEqualTo(s.getSerialNumber());
+        assertThat(dto.measurementType()).isEqualTo(t.getName());
+        assertThat(dto.unit()).isEqualTo(t.getUnit());
+        assertThat(dto.value()).isEqualTo(v);
+        assertThat(dto.recordedAt()).isEqualTo(ts);
+    }
+
+    // -------------------------------------------------------------------------
+    // MeasurementType
     // -------------------------------------------------------------------------
     @Nested
-    @DisplayName("MeasurementType semantics")
     class MeasurementTypeSemantics {
 
         @Test
-        @DisplayName("Holds and updates name, unit, and sensor type")
+        @DisplayName("Getters and setters work")
         void gettersSetters() {
-            MeasurementType type = new MeasurementType();
-            type.setId(42L);
-            type.setName("Soil Temp");
-            type.setUnit("°C");
-            type.setSensorType(SoilSensorType.TEMP);
+            MeasurementType t = new MeasurementType();
 
-            assertEquals(42L, type.getId());
-            assertEquals("Soil Temp", type.getName());
-            assertEquals("°C", type.getUnit());
-            assertEquals(SoilSensorType.TEMP, type.getSensorType());
+            t.setId(42L);
+            t.setName("A");
+            t.setUnit("U");
+            t.setSensorType(SoilSensorType.TEMP);
 
-            type.setName("Humidity");
-            type.setUnit("%");
-            type.setSensorType(SoilSensorType.HUM);
-
-            assertEquals("Humidity", type.getName());
-            assertEquals("%", type.getUnit());
-            assertEquals(SoilSensorType.HUM, type.getSensorType());
+            assertThat(t.getId()).isEqualTo(42L);
+            assertThat(t.getName()).isEqualTo("A");
+            assertThat(t.getUnit()).isEqualTo("U");
+            assertThat(t.getSensorType()).isEqualTo(SoilSensorType.TEMP);
         }
     }
 }
